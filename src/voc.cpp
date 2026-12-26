@@ -625,7 +625,7 @@ int __fastcall VocClass::FindIndex(char const * name)
 VocClass * __fastcall VocClass_From_Name(char const * name)
 {
 	if (name != NULL && stricmp(name, "<none>") != 0) {
-		for (int i = 0; i < VocArray.Count(); i++) {
+		for (int i = VOC_FIRST; i < VocArray.Count(); i++) {
 			if (stricmp(name, VocArray[i]->Name()) == 0) {
 				return VocArray[i];
 			}

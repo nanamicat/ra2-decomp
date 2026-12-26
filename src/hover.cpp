@@ -242,7 +242,7 @@ boolean STDMETHODCALLTYPE HoverLocomotionClass::Process(void)
 				}
 			}
 			if (ok == MOVE_NO) {
-				if (LinkedTo->CurrentTube >= 0) {
+				if (LinkedTo->CurrentTube >= TUBE_FIRST) {
 					return(false);
 				}
 				Stop();
@@ -407,7 +407,7 @@ MoveType HoverLocomotionClass::While_Moving(bool first_pass)
 
 	if (nextface == FACING_COUNT) {
 		TubeType tubenum = (TubeType)Map[LinkedTo->Get_Coord()].Tube;
-		if (tubenum >= 0 && tubenum < Tubes.Count()) {
+		if (tubenum >= TUBE_FIRST && tubenum < Tubes.Count()) {
 			LinkedTo->Mark(MARK_UP);
 			LinkedTo->Clear_Occupy_Bit(LinkedTo->PositionCoord);
 			TubeClass * tube = Tubes[tubenum];

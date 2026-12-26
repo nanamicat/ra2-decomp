@@ -424,7 +424,7 @@ void FlyLocomotionClass::Movement_AI(void)
 				LinkedTo->Take_Damage(LinkedTo->Strength, 0, Rule->C4Warhead, NULL, true, true, false);
 				anim_cell = newcoord.As_Cell();
 
-				new AnimClass(Combat_Anim(damage, Rule->C4Warhead, Map[anim_cell].Land_Type(), coord), newcoord, 0, 1, ShapeFlags_Type(0x2600), Get_Explosion_Z(newcoord));
+				new AnimClass(Combat_Anim(damage, Rule->C4Warhead, Map[anim_cell].Land_Type(), coord), newcoord, 0, 1, ShapeFlags_Type(SHAPE_CENTER | SHAPE_WIN_REL | SHAPE_ZGRAD), Get_Explosion_Z(newcoord));
 				Combat_Lighting(newcoord, damage, Rule->C4Warhead, false);
 				Explosion_Damage(newcoord, damage, NULL, Rule->C4Warhead, true);
 			}
@@ -487,8 +487,8 @@ void FlyLocomotionClass::Movement_AI(void)
 
 			if (is_dropship) {
 				int climb = FlightLevel - current_height;
-				if (climb > 16) {
-					climb = 16;
+				if (climb > DropshipClimbRate) {
+					climb = DropshipClimbRate;
 				}
 				LinkedTo->Set_Height_AGL(bridge_height + current_height + climb);
 			} else {
@@ -508,14 +508,14 @@ void FlyLocomotionClass::Movement_AI(void)
 					int limit = descent / 20 + 10;
 					descent = MIN(MIN(limit, 48), descent);
 				} else if (FlightLevel == LinkedTo->TClass->GetFlightLevel()) {
-					if (current_height > 16) {
-						descent = 16;
+					if (current_height > DropshipDescentRate) {
+						descent = DropshipDescentRate;
 					} else {
 						descent = current_height;
 					}
 				} else {
-					if (current_height > 6) {
-						descent = 6;
+					if (current_height > DropshipSlowDescentRate) {
+						descent = DropshipSlowDescentRate;
 					} else {
 						descent = current_height;
 					}

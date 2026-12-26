@@ -54,6 +54,8 @@ void __fastcall WideToCharString(char * dest, wchar_t const * src, int count);
 // SYNTHETIC: GAMEMD 0x00693B30 SYMBOL
 // _$E62
 
+#define RESPONSE_TIMEOUT TIMER_MINUTE
+
 // FUNCTION: GAMEMD 0x00693B50
 int Send_Timeout_For_Type(int type)
 {
@@ -100,7 +102,7 @@ bool Get_File_From_Host(char * return_name, int gametype, bool show_progress)
 
 	DebugString("Requesting file download\n");
 
-	response_timer = 0xE10;
+	response_timer = RESPONSE_TIMEOUT;
 
 	if (gametype == GAME_MODEM || gametype == GAME_NULL_MODEM) {
 		memset((void *)&send_packet, 0, sizeof(send_packet));
@@ -131,7 +133,7 @@ bool Get_File_From_Host(char * return_name, int gametype, bool show_progress)
 		return(false);
 	}
 
-	response_timer = 0xE10;
+	response_timer = RESPONSE_TIMEOUT;
 	if (gametype == GAME_MODEM || gametype == GAME_NULL_MODEM) {
 		do {
 			Call_Back();
@@ -178,7 +180,7 @@ bool Get_File_From_Host(char * return_name, int gametype, bool show_progress)
 
 	DebugString("Sending file info received ack\n");
 
-	response_timer = 0xE10;
+	response_timer = RESPONSE_TIMEOUT;
 	if (gametype == GAME_MODEM || gametype == GAME_NULL_MODEM) {
 		memset((void *)&send_packet, 0, sizeof(send_packet));
 		send_packet.Command = SERIAL_FILE_INFO_ACK;
@@ -270,7 +272,7 @@ bool Receive_Remote_File(char * file_name, unsigned int file_length, int gametyp
 						block_received[receive_packet->BlockNumber] = true;
 						received_count++;
 						progress += 100;
-						response_timer = 1800;
+						response_timer = RESPONSE_TIMEOUT / 2;
 						DebugString("Received file chunk %d\n", receive_packet->BlockNumber);
 						memcpy(file_buffer + (MAX_SEND_FILE_PACKET_SIZE) * receive_packet->BlockNumber,
 							receive_packet->RawData, receive_packet->BlockLength);
@@ -386,7 +388,7 @@ bool Send_Remote_File(char const * file_name, int gametype, bool send_to_all, bo
 	}
 	file_length = send_file.Size();
 
-	response_timer = 0xE10;
+	response_timer = RESPONSE_TIMEOUT;
 
 	DebugString("Sending file info to clients\n");
 
@@ -442,7 +444,7 @@ bool Send_Remote_File(char const * file_name, int gametype, bool send_to_all, bo
 		count = Session.RequestCount;
 	}
 
-	response_timer = 0xE10;
+	response_timer = RESPONSE_TIMEOUT;
 
 	if (gametype == GAME_MODEM || gametype == GAME_NULL_MODEM) {
 		do {

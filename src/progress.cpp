@@ -499,7 +499,7 @@ void ProgressScreenClass::Display_Progress(Point2D xpt)
 		wchar_t const * name = String;
 		if (PlayerCount == 1) {
 			ColorScheme * scheme;
-			if (Session.Type == 0) {
+			if (Session.Type == GAME_NORMAL) {
 				if (name == 0) {
 					name = L"";
 				}
@@ -543,7 +543,7 @@ void ProgressScreenClass::Set_Progress_Percent(int index, double value, Point2D 
 		if (Callback != 0 && IsActive) {
 			Callback->INoticeSink_Unknown(0x11AE, (DWORD)data);
 		}
-		if (Dialog != 0) {
+		if (Dialog != NULL) {
 			SendMessage((HWND)Dialog, WM_PAINT, 0, 0);
 		} else {
 			Display_Progress(pt);
@@ -562,7 +562,7 @@ void ProgressScreenClass::Add_Progress_Percent(int index, double value, Point2D 
 		PlayerProgress[index] = MainProgress;
 	}
 	if (PlayerProgress[index] != prog1) {
-		if (Dialog != 0) {
+		if (Dialog != NULL) {
 			SendMessage((HWND)Dialog, WM_PAINT, 0, 0);
 		} else {
 			Display_Progress(pt);

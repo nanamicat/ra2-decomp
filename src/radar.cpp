@@ -740,14 +740,14 @@ void RadarClass::Draw_Names(void)
 	Draw_Shape(*SidebarSurface, *drawer, (ShapeSet const *)RadarAnim, 32, Point2D(RadX, RadWidth), SidebarSurface->Get_Rect());
 
 	y = RadOffX + 2;
-	Fancy_Text_Print_Wide(StringTable::LoadString("TXT_NAME_COLON", NULL, "D:\\ra2mdpost\\Radar.CPP", 1268), SidebarSurface, &SidebarSurface->Get_Rect(), &(Point2D const &)Point2D(RadHeight, y), Fetch_Scheme_By_Name("Grey", 1), 0, TextPrintType(TPF_EFNT|TPF_NOSHADOW));
-	Fancy_Text_Print_Wide(StringTable::LoadString("TXT_KILLS_COLON", NULL, "D:\\ra2mdpost\\Radar.CPP", 1270), SidebarSurface, &SidebarSurface->Get_Rect(), &(Point2D const &)Point2D(RadOffY + RadHeight - 2, y), Fetch_Scheme_By_Name("Grey", 1), 0, TextPrintType(TPF_EFNT|TPF_RIGHT|TPF_NOSHADOW));
+	Fancy_Text_Print_Wide(StringTable::LoadString("TXT_NAME_COLON", NULL, "D:\\ra2mdpost\\Radar.CPP", 1268), SidebarSurface, &SidebarSurface->Get_Rect(), &(Point2D const &)Point2D(RadHeight, y), Fetch_Scheme_By_Name("Grey", 1), TBLACK, TextPrintType(TPF_EFNT|TPF_NOSHADOW));
+	Fancy_Text_Print_Wide(StringTable::LoadString("TXT_KILLS_COLON", NULL, "D:\\ra2mdpost\\Radar.CPP", 1270), SidebarSurface, &SidebarSurface->Get_Rect(), &(Point2D const &)Point2D(RadOffY + RadHeight - 2, y), Fetch_Scheme_By_Name("Grey", 1), TBLACK, TextPrintType(TPF_EFNT|TPF_RIGHT|TPF_NOSHADOW));
 
 	y += 7;
-	SidebarSurface->Draw_Line(Point2D(RadHeight, y), Point2D(RadOffY + RadHeight - 1, y), SidebarDrawer->Convert_Pixel(14));
+	SidebarSurface->Draw_Line(Point2D(RadHeight, y), Point2D(RadOffY + RadHeight - 1, y), SidebarDrawer->Convert_Pixel(LTGREY));
 	y += 4;
 
-	for (house = 0; house < Houses.Count(); house++) {
+	for (house = HOUSE_FIRST; house < Houses.Count(); house++) {
 		ptr = Houses[house];
 
 		if (!ptr || !ptr->Class->IsMultiplay) continue;
@@ -773,15 +773,15 @@ void RadarClass::Draw_Names(void)
 			txt[18] = '.';
 			txt[19] = 0;
 		}
-		Fancy_Text_Print_Wide(txt, SidebarSurface, &SidebarSurface->Get_Rect(), &(Point2D const &)Point2D(RadHeight, y), color, 0, TextPrintType(style));
+		Fancy_Text_Print_Wide(txt, SidebarSurface, &SidebarSurface->Get_Rect(), &(Point2D const &)Point2D(RadHeight, y), color, TBLACK, TextPrintType(style));
 
 		kills = 0;
-		for (h = 0; h < ARRAY_SIZE(ptr->UnitsKilled); h++) {
+		for (h = HOUSE_FIRST; h < ARRAY_SIZE(ptr->UnitsKilled); h++) {
 			kills += ptr->UnitsKilled[h];
 			kills += ptr->BuildingsKilled[h];
 		}
 		swprintf(txt, L"%2d", kills);
-		Fancy_Text_Print_Wide(txt, SidebarSurface, &SidebarSurface->Get_Rect(), &(Point2D const &)Point2D(RadOffY + RadHeight - 2, y), color, 0, TextPrintType(style | TPF_RIGHT));
+		Fancy_Text_Print_Wide(txt, SidebarSurface, &SidebarSurface->Get_Rect(), &(Point2D const &)Point2D(RadOffY + RadHeight - 2, y), color, TBLACK, TextPrintType(style | TPF_RIGHT));
 
 		y += 9;
 	}
@@ -1824,9 +1824,9 @@ void RadarClass::Render_Radar(void)
 	Cell center = Map[TacticalMap->Pixel_To_Cell(Point2D(TacticalRect.X + TacticalRect.Width / 2, TacticalRect.Y + TacticalRect.Height / 2))].Fetch_CellID();
 
 	RadarViewRect = Cell_To_Radar_Pixel(center);
-	RadarViewRect.Width = ((2 * TacticalRect.Width) / (60 / ZoomFactor) + 1.0f);
-	RadarViewRect.Height = ((2 * TacticalRect.Height) / (30 / ZoomFactor));
-	RadarViewRect -= Point2D(TacticalRect.Width / (60 / ZoomFactor), (2 * TacticalRect.Height) / (30 / ZoomFactor) * 0.5f);
+	RadarViewRect.Width = ((2 * TacticalRect.Width) / (ISO_TILE_PIXEL_W / ZoomFactor) + 1.0f);
+	RadarViewRect.Height = ((2 * TacticalRect.Height) / (ISO_TILE_PIXEL_H / ZoomFactor));
+	RadarViewRect -= Point2D(TacticalRect.Width / (ISO_TILE_PIXEL_W / ZoomFactor), (2 * TacticalRect.Height) / (ISO_TILE_PIXEL_H / ZoomFactor) * 0.5f);
 
 	if (RadarViewRect.X < RadarRect.X) {
 		RadarViewRect.X = RadarRect.X;

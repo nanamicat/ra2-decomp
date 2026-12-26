@@ -809,14 +809,14 @@ bool Test_Display_Mode_Dialog(int width, int height)
 
 	DebugString("Testing display mode @ %dx%d\n", width, height);
 	Hide_Mouse();
-	HiddenSurface->Fill(0);
+	HiddenSurface->Fill(TBLACK);
 	Update_Visible_Surface();
 
 	if (!Change_Display_Mode(width, height)) {
 		return(false);
 	}
 
-	HiddenSurface->Fill(0);
+	HiddenSurface->Fill(TBLACK);
 	Update_Visible_Surface();
 	Show_Mouse();
 	Darken_Surface(NULL, true);
@@ -839,7 +839,7 @@ bool Test_Display_Mode_Dialog(int width, int height)
 		}
 
 		UI::EndDialog(dialog);
-		if (rc != 1) {
+		if (rc != IDOK) {
 			DebugString("Resetting display mode @ %dx%d\n", Options.ScreenWidth, Options.ScreenHeight);
 			Change_Display_Mode(Options.ScreenWidth, Options.ScreenHeight);
 			LogicalSurface = HiddenSurface;

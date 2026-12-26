@@ -349,7 +349,7 @@ void ModemGuest::InitDialog(void)
 	VerNum.Init_Clipping();
 	if (MultiplayerMapPreview) {
 		delete MultiplayerMapPreview;
-		MultiplayerMapPreview = 0;
+		MultiplayerMapPreview = NULL;
 	}
 	if (strlen(ModemRXString) > 78) {
 		ModemRXString[79] = 0;
@@ -767,7 +767,7 @@ bool ModemGuest::Receive(void)
 					Session.MaxAhead = MAX(((receivepacket.ScenarioInfo.ResponseTime / 8 + 4) / 5) * 5, 10);
 				} else {
 					Session.MaxAhead = receivepacket.ScenarioInfo.ResponseTime / 8;
-					Session.MaxAhead = MAX((int)(Session.MaxAhead), 5);
+					Session.MaxAhead = MAX((int)(Session.MaxAhead), MODEM_MIN_MAX_AHEAD);
 				}
 
 				if (StartGame(receivepacket.Command == SERIAL_LOADGAME) == true) {

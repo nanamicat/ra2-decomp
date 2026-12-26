@@ -1255,7 +1255,7 @@ bool DriveLocomotionClass::Start_Of_Move(bool &stop_processing, bool retry, bool
 					}
 				} else {
 					if (Map[destcell].Overlay != OVERLAY_NONE && OverlayTypes[Map[destcell].Overlay]->IsWall) {
-						LinkedTo->Override_Mission(MISSION_ATTACK, &Map[destcell], 0);
+						LinkedTo->Override_Mission(MISSION_ATTACK, &Map[destcell], NULL);
 					}
 				}
 			} else {
@@ -1347,7 +1347,7 @@ bool DriveLocomotionClass::Start_Of_Move(bool &stop_processing, bool retry, bool
 		}
 
 		CellClass const *adjcell;
-		if (nextface != FACING_NONE && (adjcell = &destptr->Adjacent_Cell(nextface)) != 0 &&
+		if (nextface != FACING_NONE && (adjcell = &destptr->Adjacent_Cell(nextface)) != NULL &&
 				adjcell->Overlay != OVERLAY_NONE &&
 				(OverlayTypes[adjcell->Overlay]->IsCrushable ||
 				 OverlayTypes[adjcell->Overlay]->IsWall &&

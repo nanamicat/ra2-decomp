@@ -759,7 +759,7 @@ bool Net2Remote_Connect(void)
 			}
 
 			if (WS_Top_Window()) {
-				Send_Join_Queries(0, 0, 0, 0);
+				Send_Join_Queries(false, false, false, false);
 				Get_Join_Responses();
 				if (WS_Top_Window_ID() == IDD_MPLAYER_HOST) {
 					PumpGameopts(false, false);
@@ -812,7 +812,7 @@ bool Net2Remote_Connect(void)
 				game_list_dialog = WS_Create_Dialog(ProgramInstance, IDD_MPLAYER_GAME_LIST, MainWindow, MPlayer_Game_List_Dialog_Proc, 0);
 				UI::RegisterWindow(game_list_dialog, IDD_MPLAYER_GAME_LIST);
 				ShowWindow(game_list_dialog, SW_SHOWNORMAL);
-				Send_Join_Queries(0, 0, 1, 0);
+				Send_Join_Queries(false, false, true, false);
 			} else if (WS_Top_Window_ID() == IDD_MPLAYER_GUEST) {
 				if (JoinState == JOIN_CONFIRMED) {
 					Unjoin_Game(CurGame);
@@ -1246,7 +1246,7 @@ bool Net2Remote_Connect(void)
 						Session.ScenarioRequests[Session.RequestCount++] = i;
 					}
 				}
-				Send_Remote_File(Scen->ScenarioName, 3, false, true);
+				Send_Remote_File(Scen->ScenarioName, GAME_IPX, false, true);
 				if (Session.Is_Random_Map()) {
 					Send_Remote_File("RandMap.img", 3, false, true);
 				}
@@ -2483,7 +2483,7 @@ static void Get_Join_Responses(void)
 		}
 
 		if (Session.GPacket.Command == NET_REJECT_JOIN) {
-			why = 0;
+			why = REJECT_DUPLICATE_NAME;
 			if (JoinState == JOIN_CONFIRMED) {
 				GlobalPacketType packet;
 
@@ -2514,7 +2514,7 @@ static void Get_Join_Responses(void)
 				CurGame = 0;
 				Net2IsGameListActive = true;
 				JoinState = JOIN_REJECTED;
-				why = 4;
+				why = REJECT_BY_OWNER;
 				display_users = true;
 			} else if (JoinState == JOIN_WAIT_CONFIRM) {
 				why = Session.GPacket.Reject.Why;
@@ -2525,7 +2525,7 @@ static void Get_Join_Responses(void)
 				VocClass::PlayGlobal(Rule->SystemError, 1.0f, 0x2000);
 
 				wchar_t const * item = NULL;
-				if (why == 0) {
+				if (why == REJECT_DUPLICATE_NAME) {
 					item = StringTable::LoadString("TXT_NAME_MUSTBE_UNIQUE", NULL, "D:\\ra2mdpost\\netdlg2.cpp", 0x11c2);
 				} else if (why == 1) {
 					if (!Game::ObserverMode) {

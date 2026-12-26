@@ -455,8 +455,8 @@ extern unsigned short SentCommandCount;
 void __fastcall Clean_DoList(ConnManClass *net);
 static inline void Stop_Game(bool is_cancelled)
 {
-	Session.LoadGame = 0;
-	Session.EmergencySave = 0;
+	Session.LoadGame = false;
+	Session.EmergencySave = false;
 	GameActive = false;
 	if (ShowQueueTiming) {
 		Mono_Window_Hide();
@@ -581,7 +581,7 @@ static void Generate_Real_Timing_Event(ConnManClass *net, int my_sent)
 
 		OutList.Add(ev);
 
-		net->Set_Timing(net_resp + 10, -1, MAX(120, (net_resp * 8) + 15), false);
+		net->Set_Timing(net_resp + TIMER_SECOND / 6, -1, MAX(2 * TIMER_SECOND, (net_resp * 8) + TIMER_SECOND / 4), false);
 	}
 	else {
 		DebugString("Sending precalculated network timings on frame %d\n");
@@ -625,7 +625,7 @@ static void Generate_Process_Time_Event(ConnManClass *net)
 			DebugString("Response time = %d\n", resp_time);
 			break;
 	}
-	net->Set_Timing(resp_time + 10, -1, MAX(120, (resp_time * 8) + 15), false);
+	net->Set_Timing(resp_time + TIMER_SECOND / 6, -1, MAX(120, (resp_time * 8) + TIMER_SECOND / 4), false);
 
 	if (ShowQueueTiming) {
 		Mono_Window_Show();
@@ -1127,7 +1127,7 @@ void Send_Port_Unreachable(void);
 
 static inline void Close_Reconnect_Dialog()
 {
-	HWND dialog = WS_Find_Dialog(0xEA);
+	HWND dialog = WS_Find_Dialog(IDD_MPLAYER_DISCONNECT);
 	if (dialog) {
 		if (WasMouseCaptured) {
 			MouseCursor->Capture_Mouse();
@@ -1174,7 +1174,7 @@ static inline int Process_Reconnect_Dialog(ConnManClass *net, CDTimerClass<Syste
 	if (ReconnectResult == IDCANCEL) {
 		return 1;
 	}
-	new_time = *timeout_timer / 60;
+	new_time = *timeout_timer / TIMER_SECOND;
 	if (fresh || new_time != ReconnectDisplayedTime) {
 		ReconnectDisplayedTime = new_time;
 		HWND item = GetDlgItem(ReconnectDialog, IDC_DISCONNECT_TIME_REMAINING);
@@ -2319,7 +2319,7 @@ int __fastcall Add_Compressed_Events(void * buf, int bufsize, int frame_delay, i
 	EventClass prevevent;
 	int datasize;
 	int storedsize;
-	unsigned char * unitsptr = 0;
+	unsigned char * unitsptr = NULL;
 	unsigned char numunits = 0;
 	bool missiondup = false;
 	bool cached = false;
@@ -2372,7 +2372,7 @@ int __fastcall Add_Compressed_Events(void * buf, int bufsize, int frame_delay, i
 								 (xTargetClass *)units, true);
 					*unitsptr = numunits;
 					unitsptr = (unsigned char *)buf + size + 1;
-					storedsize += 1;
+					storedsize += sizeof(numunits);
 					numunits = 1;
 					missiondup = false;
 				}
@@ -2382,7 +2382,7 @@ int __fastcall Add_Compressed_Events(void * buf, int bufsize, int frame_delay, i
 				Compress_Megamission_List(&numunits, &size, (EventClass::EventData::MegaMissionData *)whom,
 							 (xTargetClass *)units, true);
 				*unitsptr = numunits;
-				unitsptr = 0;
+				unitsptr = NULL;
 				numunits = 0;
 				missiondup = false;
 			}
@@ -2391,7 +2391,7 @@ int __fastcall Add_Compressed_Events(void * buf, int bufsize, int frame_delay, i
 				DebugString("  New MEGAMISSION run:\n");
 			}
 			unitsptr = (unsigned char *)buf + size + 1;
-			storedsize += 1;
+			storedsize += sizeof(numunits);
 			numunits = 1;
 			missiondup = false;
 		}
@@ -3150,7 +3150,7 @@ void __fastcall Print_CRCs(EventClass *ev)
 	Build_Date_String(date, sizeof(date));
 	fprintf(fp, "Release Build: %s by %s - %s\r\n", Build_Number_String(number, sizeof(number)), Build_By_String(builder, sizeof(builder)), date);
 
-	int cpu_type = 5;
+	int cpu_type = PROC_PENTIUM_PRO;
 	bool mmx = false;
 	Get_CPU_Type(cpu_type, mmx, 0, 0);
 	fprintf(fp, "CPU %s, MMX %s, Vendor: %s\r\n", Get_CPU_Type_Name(), mmx ? "Yes" : "No", &VendorID);

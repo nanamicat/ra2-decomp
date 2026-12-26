@@ -1008,9 +1008,9 @@ void SidebarClass::Blit_Sidebar(bool complete)
 				if (IsToRedrawCredits) {
 					MouseCursor->Draw_Mouse(SidebarSurface, true);
 					VisibleSurface->Blit_From(
-						Rect(scrnpt.x + (Options.IsSidebarOnRight ? TacticalRect.Width : 0), scrnpt.y, SidebarRect.Width, 16),
+						Rect(scrnpt.x + (Options.IsSidebarOnRight ? TacticalRect.Width : 0), scrnpt.y, SidebarRect.Width, CREDITS_HEIGHT),
 						*SidebarSurface,
-						Rect(0, 0, SidebarRect.Width, 16),
+						Rect(0, 0, SidebarRect.Width, CREDITS_HEIGHT),
 						false,
 						true
 					);
@@ -1027,7 +1027,7 @@ void SidebarClass::Blit_Sidebar(bool complete)
 		MouseCursor->Draw_Mouse(SidebarSurface, true);
 		if (Map.LastDrawRect == RECT_NONE && !complete) {
 			if (IsToRedrawCredits) {
-				VisibleSurface->Blit_From(Rect(scrnpt.x + (Options.IsSidebarOnRight ? TacticalRect.Width : 0), scrnpt.y, SidebarRect.Width, 16), *SidebarSurface, Rect(0, 0, SidebarRect.Width, 16), false, true);
+				VisibleSurface->Blit_From(Rect(scrnpt.x + (Options.IsSidebarOnRight ? TacticalRect.Width : 0), scrnpt.y, SidebarRect.Width, CREDITS_HEIGHT), *SidebarSurface, Rect(0, 0, SidebarRect.Width, CREDITS_HEIGHT), false, true);
 				IsToRedrawCredits = false;
 			}
 			VisibleSurface->Blit_From(Rect(scrnpt.x + (Options.IsSidebarOnRight ? TacticalRect.Width : 0), scrnpt.y + SidebarRect.Y, SidebarRect.Width, SidebarSurface->Get_Height() - SidebarRect.Y), *SidebarSurface, Rect(0, SidebarRect.Y, SidebarRect.Width, SidebarRect.Height), false, true);
@@ -2297,7 +2297,7 @@ void SidebarClass::StripClass::SelectClass::Set_Owner(StripClass & strip, int in
 int SidebarClass::StripClass::SelectClass::Action(
 	unsigned flags, KeyNumType &key, int modifier)
 {
-	if (Strip == 0) {
+	if (Strip == NULL) {
 		return 1;
 	}
 
@@ -2359,17 +2359,17 @@ int SidebarClass::StripClass::SelectClass::Action(
 				}
 			}
 		}
-	} else if (choice != 0) {
+	} else if (choice != NULL) {
 		if (flags & LEFTUP) {
 			flags &= ~LEFTUP;
 		}
 
 		if (flags & RIGHTPRESS) {
-			if (factory != 0) {
+			if (factory != NULL) {
 				if (Map.PendingObjectPtr
 					&& Dynamic_Cast<TechnoClass *>(Map.PendingObjectPtr)) {
-					Map.PendingObjectPtr = 0;
-					Map.PendingObject = 0;
+					Map.PendingObjectPtr = NULL;
+					Map.PendingObject = NULL;
 					Map.PendingHouse = HOUSE_NONE;
 					Map.Set_Cursor_Shape(NULL);
 				}
@@ -2408,7 +2408,7 @@ int SidebarClass::StripClass::SelectClass::Action(
 				}
 				FactoryClass *fptr =
 					PlayerPtr->Fetch_Factory(kind, choice->Naval, arg);
-				if (fptr != 0 && fptr->Is_Queued(choice)) {
+				if (fptr != NULL && fptr->Is_Queued(choice)) {
 					VocClass::PlayGlobal(
 						Rule->GUIBuildSound, 1.0f, 0x2000, NULL);
 					if (multiple) {
@@ -2425,7 +2425,7 @@ int SidebarClass::StripClass::SelectClass::Action(
 		}
 
 		if (flags & LEFTPRESS) {
-			if (factory != 0 && (!factory->Is_Building())) {
+			if (factory != NULL && (!factory->Is_Building())) {
 				if (factory->Has_Completed()) {
 					TechnoClass *pending =
 						factory->Get_Object();
@@ -2572,7 +2572,7 @@ int SidebarClass::StripClass::SelectClass::Action(
 	}
 
 	ControlClass::Action(flags, key, 0);
-	return 1;
+	return (true);
 }
 
 // FUNCTION: GAMEMD 0x006AB990

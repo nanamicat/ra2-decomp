@@ -121,7 +121,7 @@ int __fastcall Explosion_Damage(
 	DynamicVectorClass<DamageGroup *> groups;
 	int i;
 
-	if (!strength || Scen->Special.IsInert || warhead == 0) {
+	if (!strength || Scen->Special.IsInert || warhead == NULL) {
 		return 1;
 	}
 
@@ -186,7 +186,7 @@ int __fastcall Explosion_Damage(
 		Cell tcell = cell + Unsorted::CellSpreadTable[m];
 		cptr = &Map[tcell];
 
-		if (cptr->Overlay != -1) {
+		if (cptr->Overlay != OVERLAY_NONE) {
 			OverlayTypeClass *overlay = OverlayTypes[cptr->Overlay];
 
 			if (overlay->IsChainReaction &&
@@ -207,7 +207,7 @@ int __fastcall Explosion_Damage(
 				}
 			}
 
-			if (cptr->Overlay == -1) {
+			if (cptr->Overlay == OVERLAY_NONE) {
 				cptr->BecomeUntargetable();
 			}
 		}
@@ -458,7 +458,7 @@ int __fastcall Explosion_Damage(
 		}
 	}
 
-	if (cptr->Overlay != -1 &&
+	if (cptr->Overlay != OVERLAY_NONE &&
 		OverlayTypes[cptr->Overlay]->IsExplosive) {
 		cptr->Register_For_Redraw();
 		cptr->Overlay = OVERLAY_NONE;
@@ -503,14 +503,19 @@ int __fastcall Explosion_Damage(
 // FUNCTION: GAMEMD 0x0048A4F0
 AnimTypeClass const * Combat_Anim(int damage, WarheadTypeClass const * warhead, LandType land, Coord const & coord)
 {
+	enum {
+		DAMAGE_PER_SPLASH_ANIM = 35,
+		DAMAGE_PER_EXPLOSION_ANIM = 25
+	};
+
 	if (damage == 0 || warhead == NULL) {
 		return(NULL);
 	}
 
 	if (land == LAND_WATER && warhead->IsConventional && !Map[coord].IsUnderBridge && coord.Z < Map.Get_Height_GL(coord) + LEVEL_LEPTON_H * 2) {
 		if (Rule->SplashList.Count()) {
-			int val = MIN(damage, 35 * Rule->SplashList.Count() - 1);
-			return(Rule->SplashList[val / 35]);
+			int val = MIN(damage, DAMAGE_PER_SPLASH_ANIM * Rule->SplashList.Count() - 1);
+			return(Rule->SplashList[val / DAMAGE_PER_SPLASH_ANIM]);
 		}
 		return(NULL);
 	}
@@ -523,8 +528,8 @@ AnimTypeClass const * Combat_Anim(int damage, WarheadTypeClass const * warhead, 
 		if (warhead->IsEMEffect) {
 			return(warhead->ExplosionSet[Random_Pick(0, warhead->ExplosionSet.Count() - 1)]);
 		}
-		int val = MIN(damage, 25 * warhead->ExplosionSet.Count() - 1);
-		return(warhead->ExplosionSet[val / 25]);
+		int val = MIN(damage, DAMAGE_PER_EXPLOSION_ANIM * warhead->ExplosionSet.Count() - 1);
+		return(warhead->ExplosionSet[val / DAMAGE_PER_EXPLOSION_ANIM]);
 	}
 
 	return(NULL);

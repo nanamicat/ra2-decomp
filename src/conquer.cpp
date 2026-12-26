@@ -294,7 +294,7 @@ ret_addr:
 		ScenarioInit = 0;
 		fade = true;
 
-		Set_Palette(GamePalette, 15, NULL);
+		Set_Palette(GamePalette, FADE_PALETTE_MEDIUM, NULL);
 		Keyboard->Clear();
 		if (Session.Play) {
 			MouseCursor->Hide_Mouse();
@@ -339,7 +339,7 @@ ret_addr:
 		Print_MP_Stats();
 
 		if (!HicolorFlag) {
-			Set_Palette(BlackPalette, 30, NULL);
+			Set_Palette(BlackPalette, FADE_PALETTE_SLOW, NULL);
 		}
 		Title_Screen_Restore(true);
 

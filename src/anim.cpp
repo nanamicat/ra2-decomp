@@ -500,7 +500,7 @@ void AnimClass::Draw_It(Point2D const & point, Rect const & cliprect) const
 			}
 
 			int height = HeightAGL;
-			int brightness = 1000;
+			int brightness = NORMAL_LIGHT;
 			ConvertClass * convert;
 
 			if (Type->IsVeins) {
@@ -533,7 +533,7 @@ void AnimClass::Draw_It(Point2D const & point, Rect const & cliprect) const
 			}
 
 			if (HasExtras) {
-				Draw_Shape(*LogicalSurface, *convert, shapefile, shapenum, point + Point2D(0, Type->YDrawOffset + TacticalMap->Z_Lepton_To_Pixel(height)), cliprect, ShapeFlags_Type(SHAPE_ZGRAD | SHAPE_WIN_REL | SHAPE_CENTER | SHAPE_DARKEN), 0, Type->YDrawOffset - TacticalMap->Z_Lepton_To_Pixel(Height), ZGRAD_GROUND, 1000, 0, 0, 0, Point2D(0, 0));
+				Draw_Shape(*LogicalSurface, *convert, shapefile, shapenum, point + Point2D(0, Type->YDrawOffset + TacticalMap->Z_Lepton_To_Pixel(height)), cliprect, ShapeFlags_Type(SHAPE_ZGRAD | SHAPE_WIN_REL | SHAPE_CENTER | SHAPE_DARKEN), NULL, Type->YDrawOffset - TacticalMap->Z_Lepton_To_Pixel(Height), ZGRAD_GROUND, 1000, 0, 0, 0, Point2D(0, 0));
 			}
 
 			WORD tint = 0;
@@ -577,7 +577,7 @@ void AnimClass::Draw_It(Point2D const & point, Rect const & cliprect) const
 				bool done = false;
 				int height_offset = ZAdjust + Type->YDrawOffset - TacticalMap->Z_Lepton_To_Pixel(Height) - 50;
 				while (!done) {
-					Draw_Shape(*LogicalSurface, *AnimDrawer, shapefile, shapenum, Point2D(origin.X, drawpoint.Y + Type->YDrawOffset), TacticalRect, ShapeFlags_Type(flags | SHAPE_ZGRAD), 0, height_offset, ZGRAD_90DEG, brightness, tint, 0, 0, Point2D(0, 0));
+					Draw_Shape(*LogicalSurface, *AnimDrawer, shapefile, shapenum, Point2D(origin.X, drawpoint.Y + Type->YDrawOffset), TacticalRect, ShapeFlags_Type(flags | SHAPE_ZGRAD), NULL, height_offset, ZGRAD_90DEG, brightness, tint, 0, 0, Point2D(0, 0));
 					if (drawpoint.Y < 0) {
 						done = true;
 					}
@@ -585,11 +585,11 @@ void AnimClass::Draw_It(Point2D const & point, Rect const & cliprect) const
 					height_offset -= frameheight + frameheight / 2;
 				}
 			} else if (Type->Flat) {
-				Draw_Shape(*LogicalSurface, *convert, shapefile, shapenum, point + Point2D(0, Type->YDrawOffset), cliprect, ShapeFlags_Type(flags | SHAPE_ZGRAD), 0, ZAdjust + Type->YDrawOffset - TacticalMap->Z_Lepton_To_Pixel(Height) - 3, ZGRAD_GROUND, brightness, tint, 0, 0, Point2D(0, 0));
+				Draw_Shape(*LogicalSurface, *convert, shapefile, shapenum, point + Point2D(0, Type->YDrawOffset), cliprect, ShapeFlags_Type(flags | SHAPE_ZGRAD), NULL, ZAdjust + Type->YDrawOffset - TacticalMap->Z_Lepton_To_Pixel(Height) - 3, ZGRAD_GROUND, brightness, tint, 0, 0, Point2D(0, 0));
 			} else {
-				Draw_Shape(*LogicalSurface, *convert, shapefile, shapenum, point + Point2D(0, Type->YDrawOffset), cliprect, ShapeFlags_Type(flags | SHAPE_ZGRAD), 0, ZAdjust + Type->YDrawOffset - TacticalMap->Z_Lepton_To_Pixel(Height) - 2, ZGRAD_90DEG, brightness, tint, 0, 0, Point2D(0, 0));
+				Draw_Shape(*LogicalSurface, *convert, shapefile, shapenum, point + Point2D(0, Type->YDrawOffset), cliprect, ShapeFlags_Type(flags | SHAPE_ZGRAD), NULL, ZAdjust + Type->YDrawOffset - TacticalMap->Z_Lepton_To_Pixel(Height) - 2, ZGRAD_90DEG, brightness, tint, 0, 0, Point2D(0, 0));
 				if (Type->Shadow) {
-					Draw_Shape(*LogicalSurface, *convert, shapefile, shapenum + shapefile->Get_Count() / 2, point, cliprect, ShapeFlags_Type((flags & ~SHAPE_TRANSLUCENT75) | SHAPE_WIN_REL | SHAPE_CENTER | SHAPE_DARKEN), 0, -2 - TacticalMap->Z_Lepton_To_Pixel(Height), ZGRAD_GROUND, 1000, 0, 0, 0, Point2D(0, 0));
+					Draw_Shape(*LogicalSurface, *convert, shapefile, shapenum + shapefile->Get_Count() / 2, point, cliprect, ShapeFlags_Type((flags & ~SHAPE_TRANSLUCENT75) | SHAPE_WIN_REL | SHAPE_CENTER | SHAPE_DARKEN), NULL, -2 - TacticalMap->Z_Lepton_To_Pixel(Height), ZGRAD_GROUND, 1000, 0, 0, 0, Point2D(0, 0));
 				}
 			}
 		}
@@ -659,7 +659,7 @@ BounceResultType AnimClass::Bounce_AI(void)
 // FUNCTION: GAMEMD 0x00423AC0
 void AnimClass::AI(void)
 {
-	if (!IsInert && Type->Report != -1) {
+	if (!IsInert && Type->Report != VOC_NONE) {
 		Voc_Update_At(Center_Coord(), &StartSoundAudioController);
 	}
 
@@ -986,7 +986,7 @@ void AnimClass::Start(void)
 {
 	Mark(MARK_CHANGE);
 
-	if (!IsInert && Type->Report != -1) {
+	if (!IsInert && Type->Report != VOC_NONE) {
 		VocClass::PlayAt(Type->Report, Center_Coord(), &StartSoundAudioController);
 	} else {
 		StartSoundAudioController.Stop();
@@ -1217,7 +1217,7 @@ void AnimClass::Delete_Me(void)
 	}
 	Attach_To(NULL);
 	StartSoundAudioController.EndLooping();
-	if (!IsInert && Type != NULL && Type->StopSound != -1) {
+	if (!IsInert && Type != NULL && Type->StopSound != VOC_NONE) {
 		VocClass::PlayAt(Type->StopSound, Center_Coord(), &StopSoundAudioController);
 	}
 	BASECLASS::Delete_Me();

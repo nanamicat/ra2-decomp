@@ -156,7 +156,7 @@ void SmudgeTypeClass::Draw_It(Point2D const & point, Rect const & cliprect, int 
 			int width = size % Width;
 			int height = size / Width;
 			drawpoint.Y -= 15 * (height + width);
-			drawpoint.X += 60 * (height - width) / 2;
+			drawpoint.X += ISO_TILE_PIXEL_W * (height - width) / 2;
 		}
 		CellClass * cellptr = &Map[cell];
 		int brightness = cellptr->TileBrightness;

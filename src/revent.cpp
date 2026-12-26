@@ -103,7 +103,7 @@ Cell LastRadarEventCell(0,0);
 
 // SYNTHETIC: GAMEMD 0x0065FA60 SYMBOL
 // _$E119
-Cell RadarEventCells[8];
+Cell RadarEventCells[RadarEventCellCount];
 
 // FUNCTION: GAMEMD 0x0065FA70
 bool RadarEventClass::Create(RadarEventType event, Cell cell)
@@ -474,7 +474,7 @@ void Clear_Radar_Events(void)
 // FUNCTION: GAMEMD 0x00660B80
 void Remember_Radar_Event_Cell(Cell const & cell)
 {
-	RadarEventWriteIndex = (RadarEventWriteIndex + 1) % 8;
+	RadarEventWriteIndex = (RadarEventWriteIndex + 1) % RadarEventCellCount;
 	RadarEventCells[RadarEventWriteIndex] = cell;
 	RadarEventRecallCursor = RadarEventWriteIndex;
 }
@@ -534,7 +534,7 @@ Cell Recall_Previous_Radar_Event_Cell(void)
 {
 	if (RadarEventWriteIndex == -1) return CELL_NONE;
 	int previous = RadarEventRecallCursor - 1;
-	if (previous < 0) previous += 8;
+	if (previous < 0) previous += RadarEventCellCount;
 	if (RadarEventCells[previous] == CELL_NONE) {
 		Cell result = RadarEventCells[RadarEventWriteIndex];
 		RadarEventRecallCursor = RadarEventWriteIndex;

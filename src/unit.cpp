@@ -1033,10 +1033,10 @@ ResultType UnitClass::Take_Damage(int & damage, int distance, WarheadTypeClass c
 		bool make_infiltrator = false;
 		InfantryClass * i = NULL;
 
-		if (EnteredByInfType == -1) {
+		if (EnteredByInfType == INFANTRY_NONE) {
 			if (!no_crew && Class->IsCrew && Class->MaxPassengers == 0) {
 				if (Scen->RandomNumber(0, 0x7FFFFFFE) * (1.0 / 2147483646.0) < Rule->CrewEscape) {
-					if (EnteredByInfType != -1) {
+					if (EnteredByInfType != INFANTRY_NONE) {
 						make_infiltrator = true;
 					} else {
 						make_crew = true;
@@ -2837,7 +2837,7 @@ int UnitClass::Do_MISSION_HARVEST(void)
 				Set_Rate(Rule->HarvesterLoadRate);
 			}
 
-			if (Fetch_Stage() < 9) return(1);
+			if (Fetch_Stage() < ARRAY_SIZE(Harvester_Load_List)+1) return(1);
 			if (!Harvesting()) {
 				IsHarvesting = false;
 				if (Class->Harvester && Tiberium_Load() == 1) {
@@ -2939,18 +2939,19 @@ int UnitClass::Do_MISSION_HARVEST(void)
 int UnitClass::Do_MISSION_HUNT(void)
 {
 	if (Class->DeploysInto != NULL && (Rule->BuildConst.Is_In_List(Class->DeploysInto) || TarCom != NULL || House->Is_Human_Player())) {
+		enum { FIND_SPOT, WAITING };
 		switch (Status) {
-			case 0:
+			case FIND_SPOT:
 				if (Goto_Clear_Spot()) {
 					if (Try_To_Deploy()) {
-						Status = 1;
+						Status = WAITING;
 					}
 				}
 				break;
 
-			case 1:
+			case WAITING:
 				if (!IsDeploying) {
-					Status = 0;
+					Status = FIND_SPOT;
 				}
 				break;
 		}

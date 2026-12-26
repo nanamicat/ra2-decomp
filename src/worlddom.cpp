@@ -385,7 +385,7 @@ int __fastcall WDT_Setup_Game(bool first_time)
 							RandomMapGen.SeedData.Fixup_WDT_Settings();
 							state = 5;
 						} else {
-							state = 1;
+							state = true;
 						}
 					}
 					break;
@@ -411,7 +411,7 @@ int __fastcall WDT_Setup_Game(bool first_time)
 	delete localmix;
 	delete wdtvoxmix;
 
-	return 0;
+	return (false);
 }
 
 // SYNTHETIC: GAMEMD 0x007B0090 SYMBOL

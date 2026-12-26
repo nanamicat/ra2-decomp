@@ -248,7 +248,7 @@ Point2D MapPreviewClass::Cell_To_Preview_Pixel(Cell cell) const
 	int x;
 	int y;
 	TacticalMap->Lepton_To_Map_Pixel(Coord(cell).X, Coord(cell).Y, x, y);
-	return(Point2D(x / 60, y / 30));
+	return(Point2D(x / ISO_TILE_PIXEL_W, y / ISO_TILE_PIXEL_H));
 }
 
 void __cdecl DebugString(char const * format, ...);
@@ -266,7 +266,7 @@ void MapPreviewClass::Create_Preview(void)
 	int maxy = 0;
 
 	cptr = Map.Iterate();
-	while (cptr != 0) {
+	while (cptr != NULL) {
 		if (Map.In_Local_Radar(cptr->CellID, false)) {
 			Point2D pixel = Cell_To_Preview_Pixel(cptr->CellID);
 			if (pixel.X < minx) {
@@ -288,7 +288,7 @@ void MapPreviewClass::Create_Preview(void)
 	int width = 2 * (maxx - minx);
 	int height = maxy - miny;
 
-	if (SurfacePtr != 0) {
+	if (SurfacePtr != NULL) {
 		delete SurfacePtr;
 	}
 
@@ -300,7 +300,7 @@ void MapPreviewClass::Create_Preview(void)
 	cptr = Map.Iterate();
 
 	SurfacePtr->Lock();
-	while (cptr != 0) {
+	while (cptr != NULL) {
 		Cell cell = cptr->Fetch_CellID();
 		if (Map.In_Local_Radar(cell, false)) {
 			unsigned char unknown = 0;
@@ -315,7 +315,7 @@ void MapPreviewClass::Create_Preview(void)
 			int level = 100;
 			int radarcolor = 0;
 
-			if (cptr->Overlay != -1) {
+			if (cptr->Overlay != OVERLAY_NONE) {
 				OverlayTypeClass *optr = OverlayTypes[cptr->Overlay];
 				RGBClass rgb = optr->Get_Radar_Color(cptr->OverlayData);
 				if (optr->IsTiberium) {
@@ -355,7 +355,7 @@ void MapPreviewClass::Create_Preview(void)
 				}
 			} else {
 				TerrainClass *optr = (TerrainClass *)cptr->Cell_Occupier();
-				if (optr != 0 && optr->What_Am_I() == RTTI_TERRAIN) {
+				if (optr != NULL && optr->What_Am_I() == RTTI_TERRAIN) {
 					hasradarcolor = true;
 					level = 75;
 					radarcolor = DSurface::Build_Hicolor_Pixel(
@@ -396,7 +396,7 @@ void MapPreviewClass::Create_Preview(void)
 		cptr = Map.Iterate();
 	}
 
-	for (int i = 0; i < 8; i++) {
+	for (int i = 0; i < FACING_COUNT; i++) {
 		if (Scen->Is_Valid_Waypoint(i)) {
 			Point2D pixel =
 				Cell_To_Preview_Pixel(Scen->Get_Waypoint_Cell(i));
@@ -530,7 +530,7 @@ bool MapPreviewClass::Read_PCX_Preview(char const * filename)
 
 		if (surf != NULL && surf->Get_Width() && surf->Get_Height()) {
 			SurfacePtr = new DSurface(surf->Get_Width(), surf->Get_Height(), true);
-			SurfacePtr->Fill(0);
+			SurfacePtr->Fill(TBLACK);
 			SurfacePtr->Blit_From(*surf);
 			delete surf;
 			return(true);

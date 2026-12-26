@@ -503,7 +503,7 @@ none:
 
 	switch (TClass->NavalTargeting) {
 		case 0:
-			if (underwater && techno->Cloak != 0) {
+			if (underwater && techno->Cloak != UNCLOAKED) {
 				return(-1);
 			}
 			break;
@@ -1189,7 +1189,7 @@ void TechnoClass::Draw_Post_Render(Point2D const & point, Rect const & cliprect)
 		}
 	}
 
-	if (TalkBubbleOwner == this && TalkBubbleType > 0 && (int)TalkBubbleTimer > 0) {
+	if (TalkBubbleOwner == this && TalkBubbleType > TALK_NONE && (int)TalkBubbleTimer > 0) {
 		Draw_Shape(*LogicalSurface, *NormalDrawer, (ShapeSet const *)ObjectTypeClass::TalkBubbleShapes, TalkBubbleType - 1, point, cliprect, ShapeFlags_Type(SHAPE_CENTER|SHAPE_WIN_REL));
 	}
 }
@@ -3444,9 +3444,9 @@ int TechnoClass::Rearm_Delay(int which) const
 	}
 
 	if (weapon->IsSonic
-		|| (weapon->UseSparkParticles && ParticleSystems[1])
-		|| (weapon->UseFireParticles && ParticleSystems[0])
-		|| (weapon->IsRailgun && ParticleSystems[4])) {
+		|| (weapon->UseSparkParticles && ParticleSystems[ATTACHED_PARTICLE_SPARK])
+		|| (weapon->UseFireParticles && ParticleSystems[ATTACHED_PARTICLE_FIRE])
+		|| (weapon->IsRailgun && ParticleSystems[ATTACHED_PARTICLE_RAILGUN])) {
 		return(weapon->ROF);
 	}
 
@@ -3747,9 +3747,9 @@ BulletClass * TechnoClass::Fire_At(AbstractClass * target, int which)
 		return(NULL);
 	}
 
-	if ((weapon->UseFireParticles && ParticleSystems[0] != NULL)
-		|| (weapon->IsRailgun && ParticleSystems[4] != NULL)
-		|| (weapon->UseSparkParticles && ParticleSystems[1] != NULL)
+	if ((weapon->UseFireParticles && ParticleSystems[ATTACHED_PARTICLE_FIRE] != NULL)
+		|| (weapon->IsRailgun && ParticleSystems[ATTACHED_PARTICLE_RAILGUN] != NULL)
+		|| (weapon->UseSparkParticles && ParticleSystems[ATTACHED_PARTICLE_SPARK] != NULL)
 		|| (weapon->IsSonic && Wave != NULL)) {
 
 		return(NULL);
@@ -4001,15 +4001,15 @@ BulletClass * TechnoClass::Fire_At(AbstractClass * target, int which)
 					BarrelRecoil.Fire();
 				}
 
-				if (weapon->UseFireParticles && ParticleSystems[0] == NULL) {
-					ParticleSystems[0] = new ParticleSystemClass(weapon->AttachedParticleSystem, fire_coord, target, this);
+				if (weapon->UseFireParticles && ParticleSystems[ATTACHED_PARTICLE_FIRE] == NULL) {
+					ParticleSystems[ATTACHED_PARTICLE_FIRE] = new ParticleSystemClass(weapon->AttachedParticleSystem, fire_coord, target, this);
 				}
-				if (weapon->UseSparkParticles && ParticleSystems[1] == NULL) {
-					ParticleSystems[1] = new ParticleSystemClass(weapon->AttachedParticleSystem, fire_coord, target, this);
+				if (weapon->UseSparkParticles && ParticleSystems[ATTACHED_PARTICLE_SPARK] == NULL) {
+					ParticleSystems[ATTACHED_PARTICLE_SPARK] = new ParticleSystemClass(weapon->AttachedParticleSystem, fire_coord, target, this);
 				}
-				if (weapon->IsRailgun && ParticleSystems[4] == NULL) {
+				if (weapon->IsRailgun && ParticleSystems[ATTACHED_PARTICLE_RAILGUN] == NULL) {
 					Coord end = Railgun_Beam_Damage(fire_coord, target, weapon);
-					ParticleSystems[4] = new ParticleSystemClass(weapon->AttachedParticleSystem, fire_coord, NULL, this, end);
+					ParticleSystems[ATTACHED_PARTICLE_RAILGUN] = new ParticleSystemClass(weapon->AttachedParticleSystem, fire_coord, NULL, this, end);
 				}
 
 				BurstIndex++;
@@ -4573,7 +4573,7 @@ bool TechnoClass::Can_Attack_Now(void) const
 {
 	if (this != NULL && Fetch_RTTI() == RTTI_UNIT) {
 		FootClass const * foot = (FootClass const *)this;
-		if ((foot->CurrentTube >= 0 && foot->Deploy_To_Fire()) || IsUnderEMP()) {
+		if ((foot->CurrentTube >= TUBE_FIRST && foot->Deploy_To_Fire()) || IsUnderEMP()) {
 			return(false);
 		}
 	}
@@ -4618,7 +4618,7 @@ bool TechnoClass::Can_Deploy_Now(void) const
 		}
 		case RTTI_INFANTRY: {
 			InfantryClass const * infantry = (InfantryClass const *)this;
-			if (infantry->Has_Undeploy_Delay() && (infantry->Is_Deploying() || infantry->Doing == 0x1f)) return(false);
+			if (infantry->Has_Undeploy_Delay() && (infantry->Is_Deploying() || infantry->Doing == DO_UNDEPLOY)) return(false);
 			if (infantry->Has_Undeploy_Delay() && infantry->Arm) return(false);
 			return(infantry->Is_Deployer());
 		}
@@ -5114,7 +5114,7 @@ ResultType TechnoClass::Take_Damage(int & damage, int distance, WarheadTypeClass
 			DynamicVectorClass<ParticleSystemTypeClass const *> systems;
 
 			for (int index = Techno_Type_Class()->DamageParticleSystems.Count() - 1; index >= 0; index--) {
-				if (Techno_Type_Class()->DamageParticleSystems[index]->BehavesLike == 0) {
+				if (Techno_Type_Class()->DamageParticleSystems[index]->BehavesLike == PSYS_BEHAVIOR_SMOKE) {
 					systems.Add(Techno_Type_Class()->DamageParticleSystems[index]);
 				}
 			}
@@ -5455,19 +5455,19 @@ int TechnoClass::Get_Z_Fudge_Column(void) const
 		if (south != NULL && east != NULL && south_east != NULL) {
 			if (south->ITType != ISOTILE_NONE && south->ITType != ISOTILE_NONE_LEGACY) {
 				int tile = south->ITType - IsometricTileTypeClass::BridgeSet + 1;
-				if (tile >= 7 && tile <= 16) {
+				if (tile >= FirstFudgeBridgeTile && tile <= LastFudgeBridgeTile) {
 					fudge = 1;
 				}
 			}
 			if (east->ITType != ISOTILE_NONE && east->ITType != ISOTILE_NONE_LEGACY) {
 				int tile = east->ITType - IsometricTileTypeClass::BridgeSet + 1;
-				if (tile >= 7 && tile <= 16) {
+				if (tile >= FirstFudgeBridgeTile && tile <= LastFudgeBridgeTile) {
 					fudge = 1;
 				}
 			}
 			if (south_east->ITType != ISOTILE_NONE && south_east->ITType != ISOTILE_NONE_LEGACY) {
 				int tile = south_east->ITType - IsometricTileTypeClass::BridgeSet + 1;
-				if (tile >= 7 && tile <= 16) {
+				if (tile >= FirstFudgeBridgeTile && tile <= LastFudgeBridgeTile) {
 					fudge++;
 				}
 			}
@@ -5570,7 +5570,7 @@ int TechnoClass::Get_Z_Adjust(void) const
 		}
 		if (unit->Class->Harvester) {
 			BuildingClass *building = Get_Cell_Ptr()->Cell_Building();
-			if (building != 0 && building->Class->IsRefinery) {
+			if (building != NULL && building->Class->IsRefinery) {
 				return zadjust2 - 14;
 			}
 		}
@@ -5579,17 +5579,17 @@ int TechnoClass::Get_Z_Adjust(void) const
 		CellClass *cell_s = &Map[Adjacent_Cell(cell, FACING_S)];
 		CellClass *cell_e = &Map[Adjacent_Cell(cell, FACING_E)];
 		CellClass *cell_se = &Map[Adjacent_Cell(cell, FACING_SE)];
-		if (cell_s != 0 && cell_e != 0 && cell_se != 0) {
+		if (cell_s != NULL && cell_e != NULL && cell_se != NULL) {
 			bool rock = false;
-			if (cell_s->Overlay != -1) {
+			if (cell_s->Overlay != OVERLAY_NONE) {
 				if (Overlay_Is_Rock(cell_s->Overlay)) {
 					rock = true;
 				}
-			} else if (cell_e->Overlay != -1) {
+			} else if (cell_e->Overlay != OVERLAY_NONE) {
 				if (Overlay_Is_Rock(cell_e->Overlay)) {
 					rock = true;
 				}
-			} else if (cell_se->Overlay != -1) {
+			} else if (cell_se->Overlay != OVERLAY_NONE) {
 				if (Overlay_Is_Rock(cell_se->Overlay)) {
 					rock = true;
 				}
@@ -5606,9 +5606,9 @@ int TechnoClass::Get_Z_Adjust(void) const
 	CellClass *behind_right = &Map[Adjacent_Cell(cell, Facing_Add(PrimaryFacing.Current().As_Dir8(), FACING_135))];
 	CellClass *behind_left = &Map[Adjacent_Cell(cell, Facing_Sub(PrimaryFacing.Current().As_Dir8(), FACING_135))];
 	bool ramp = false;
-	if (ahead_right != 0 && ahead_left != 0 && ahead != 0) {
+	if (ahead_right != NULL && ahead_left != NULL && ahead != NULL) {
 		if (ahead_right->Ramp == 0 && ahead_left->Ramp == 0 && ahead->Ramp == 0) {
-			if (behind != 0 && behind_right != 0 && behind_left != 0) {
+			if (behind != NULL && behind_right != NULL && behind_left != NULL) {
 				if (behind->Ramp == 0 && behind_right->Ramp == 0 && behind_left->Ramp == 0) {
 					if (cptr->Ramp) {
 						return zadjust + _techno_zadj_ramp1;
@@ -8533,7 +8533,7 @@ bool TechnoClass::Is_Radar_Visible(DetectedType & detected) const
 	bool is_shrouded = Map.Is_Shrouded(Get_Coord()) && MainWindow;
 	bool is_fogged = Scen->Special.IsFogOfWar && Map.Is_Fogged(Get_Coord());
 
-	if (!is_fogged && Cloak != CLOAKED && height >= -20 && !ability_radar_invisible && !is_shrouded) {
+	if (!is_fogged && Cloak != CLOAKED && height >= SubterraneanHeight && !ability_radar_invisible && !is_shrouded) {
 		return(true);
 	}
 
@@ -8542,7 +8542,7 @@ bool TechnoClass::Is_Radar_Visible(DetectedType & detected) const
 	}
 
 	if (!PlayerPtr->Is_Ally(House) && !ability_radar_invisible && !is_fogged && !is_shrouded) {
-		detected = (height < -20) ? DETECTED_SUBTERRANEAN : DETECTED_CLOAKED;
+		detected = (height < SubterraneanHeight) ? DETECTED_SUBTERRANEAN : DETECTED_CLOAKED;
 	}
 	return(true);
 }
@@ -8672,8 +8672,8 @@ int TechnoClass::FireDeathWeapon(int additional_damage)
 void TechnoClass::Remove_Damage_Particle(void)
 {
 	if (HealthRatio > Rule->ConditionYellow || HeightAGL < -10) {
-		if (ParticleSystems[3]) {
-			ParticleSystems[3]->Delete_Me();
+		if (ParticleSystems[ATTACHED_PARTICLE_DAMAGE]) {
+			ParticleSystems[ATTACHED_PARTICLE_DAMAGE]->Delete_Me();
 		}
 	}
 }

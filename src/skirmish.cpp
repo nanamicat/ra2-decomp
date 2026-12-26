@@ -650,7 +650,7 @@ bool Skirmish_Mode_Dialog(void)
 		SetWindowLong(dialog, DWL_USER, (LONG)&result);
 		OwnerDraw::Display_Dialog(dialog);
 		while (result != IDC_START_GAME && result != IDC_CANCEL) {
-			if (UI::Updated() == 1) {
+			if (UI::Updated() == IDOK) {
 				break;
 			}
 			Title_Screen_Restore(false);

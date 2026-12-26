@@ -2200,10 +2200,10 @@ bool IsometricTileTypeClass::Get_Tile_Image(int tilenum, unsigned char **buffer,
 // FUNCTION: GAMEMD 0x00549A00
 void World_To_Screen(int x, int y, int & xx, int & yy)
 {
-	xx = x * 60 / 2;
-	yy = x * 30 / 2;
-	xx += y * 60 / -2;
-	yy += y * 30 / 2;
+	xx = x * ISO_TILE_PIXEL_W / 2;
+	yy = x * ISO_TILE_PIXEL_H / 2;
+	xx += y * ISO_TILE_PIXEL_W / -2;
+	yy += y * ISO_TILE_PIXEL_H / 2;
 }
 
 // FUNCTION: GAMEMD 0x00549A60

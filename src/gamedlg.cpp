@@ -330,14 +330,14 @@ void __fastcall Game_Controls_Dialog_On_COMMAND(HWND window, int id, int unused,
 		case IDC_OPT_KEYBOARD_BTN:
 			if (code == BN_CLICKED && GameActive == true) {
 				SpecialDialog = SDLG_KEYBOARD;
-				*retval = 1;
+				*retval = IDOK;
 			}
 			break;
 
 		case IDC_OPT_SOUND_BTN:
 			if (code == BN_CLICKED && GameActive == true) {
 				SpecialDialog = SDLG_SOUND;
-				*retval = 1;
+				*retval = IDOK;
 			}
 			break;
 

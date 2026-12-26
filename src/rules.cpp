@@ -2287,7 +2287,7 @@ bool RulesClass::Powerups(CCINIClass const & ini)
 {
 	static char const * const POWERUPS = "Powerups";
 	if (ini.Is_Present(POWERUPS)) {
-		for (int crate = 0; crate < CRATE_COUNT; crate++) {
+		for (int crate = CRATE_FIRST; crate < CRATE_COUNT; crate++) {
 			char buffer[128];
 			if (ini.Get_String(POWERUPS, CrateNames[crate], "0,NONE", buffer, sizeof(buffer))) {
 				char * token = strtok(buffer, ",");
@@ -2405,7 +2405,7 @@ bool RulesClass::Do_Movies(CCINIClass const & ini)
 		int count = ini.Entry_Count(MOVIES);
 		for (int i = 0; i < count; i++) {
 			if (ini.Get_String(MOVIES, ini.Get_Entry(MOVIES, i), "<none>", buffer, sizeof(buffer))) {
-				if (VQ_From_Name(buffer) == -1) {
+				if (VQ_From_Name(buffer) == VQ_NONE) {
 					::Movies.Add(strdup(buffer));
 				}
 			}

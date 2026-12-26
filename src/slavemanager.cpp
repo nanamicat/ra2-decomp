@@ -309,7 +309,7 @@ void SlaveManagerClass::Update_Owner(void)
 		}
 		break;
 	case 4:
-		if (Owner->Fetch_RTTI() == RTTI_BUILDING && As_Building(Owner)->BState != 0) {
+		if (Owner->Fetch_RTTI() == RTTI_BUILDING && As_Building(Owner)->BState != BSTATE_CONSTRUCTION) {
 			Set_State(5);
 		} else if (As_Unit(Owner) && !As_Unit(Owner)->IsDeploying && Owner->CurrentMission == MISSION_GUARD) {
 			Set_State(2);

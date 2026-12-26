@@ -1136,14 +1136,14 @@ void HouseClass::AI()
 		IsStarted = true;
 		IsAlerted = true;
 	}
-	if (IsToWin && BorrowedTime.Value() == 0 && (Session.Type != 0 || Blockage <= 0)) {
+	if (IsToWin && BorrowedTime.Value() == 0 && (Session.Type != GAME_NORMAL || Blockage <= 0)) {
 		CDTimerClass<SystemTimerClass> speech_wait(120);
 		while (Is_Speaking() && speech_wait.Value() != 0)
 			Call_Back();
 		IsToWin = false;
 		if (Is_Player_Control())
 			PlayerWins = true;
-		else if ((Session.Type == 3 || Session.Type == 4) && Session.MPGameMode && Session.MPGameMode->IsCooperative() &&
+		else if ((Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && Session.MPGameMode && Session.MPGameMode->IsCooperative() &&
 		         Session.MPGameMode->IsCampaignMode()) {
 			if (Is_Human_Player())
 				PlayerWins = true;
@@ -1156,7 +1156,7 @@ void HouseClass::AI()
 		CDTimerClass<SystemTimerClass> speech_wait(120);
 		while (Is_Speaking() && speech_wait.Value() != 0)
 			Call_Back();
-		if (Session.Type == 0) {
+		if (Session.Type == GAME_NORMAL) {
 			if (Is_Player_Control())
 				PlayerLoses = true;
 			else
@@ -1172,7 +1172,7 @@ void HouseClass::AI()
 	}
 	Power = MAX(Power, 0);
 	Drain = MAX(Drain, 0);
-	if (PlayerPtr->HeapID == HeapID && (Session.Type == 3 || Session.Type == 4) && Session.MPGameMode &&
+	if (PlayerPtr->HeapID == HeapID && (Session.Type == GAME_IPX || Session.Type == GAME_INTERNET) && Session.MPGameMode &&
 	    !Session.MPGameMode->IsCooperative()) {
 		static int random_side = NonCriticalRandomNumber(0, 1);
 		if (NonCriticalRandomNumber(0, 2) == 0) {
@@ -1199,7 +1199,7 @@ void HouseClass::AI()
 				int count = 0;
 				while (!occupant->IsInLimbo && count++ < 5) {
 					int damage = occupant->Strength;
-					occupant->Take_Damage(damage, 0, Rule->C4Warhead, 0, true, false, 0);
+					occupant->Take_Damage(damage, 0, Rule->C4Warhead, NULL, true, false, 0);
 				}
 			}
 		}
@@ -1236,8 +1236,8 @@ void HouseClass::AI()
 					if (!LowPowerAnnounced) {
 						VoxClass::Play("EVA_LowPower", -1, -1);
 						Session.Messages.Add_Message(
-						    0, 0, StringTable::LoadString("TXT_LOW_POWER", 0, "D:\\ra2mdpost\\House.CPP", 0x949), Scheme,
-						    TextPrintType(0x4046), (int)(Rule->MessageDelay * 900.0), false);
+						    NULL, 0, StringTable::LoadString("TXT_LOW_POWER", 0, "D:\\ra2mdpost\\House.CPP", 0x949), Scheme,
+						    TextPrintType(TPF_6PT_GRAD|TPF_USE_GRAD_PAL|TPF_FULLSHADOW), (int)(Rule->MessageDelay * 900.0), false);
 						LowPowerAnnounced = 1;
 					}
 					SpeakPowerDelay =
@@ -1248,7 +1248,7 @@ void HouseClass::AI()
 		}
 	}
 	ObjectClass *flag = static_cast<ObjectClass *>(FlagLocation);
-	if (flag && flag->Fetch_RTTI() == 1)
+	if (flag && flag->Fetch_RTTI() == RTTI_UNIT)
 		flag->Mark(MARK_CHANGE);
 	if (TriggerTime.Value() == 0 || IsBuiltSomething) {
 		TriggerTime = CDTimerClass<FrameTimerClass>(90);
@@ -1261,7 +1261,7 @@ void HouseClass::AI()
 			Map.RepaintSidebar(SidebarClass::GetObjectTabIdx(RTTI_SUPERWEAPON, type_index, false));
 		}
 	}
-	if (Session.Type != 0 && !IsDefeated && Frame > 0 && !Class->IsMultiplayPassive) {
+	if (Session.Type != GAME_NORMAL && !IsDefeated && Frame > 0 && !Class->IsMultiplayPassive) {
 		bool defeated = false;
 		if (Session.Options.ShortGame) {
 			int units = UQuantity.Value(Rule->BaseUnit[1]->HeapID) + UQuantity.Value(Rule->BaseUnit[0]->HeapID) +
@@ -1293,30 +1293,30 @@ void HouseClass::AI()
 	}
 	if (!Is_Human_Player() && !Class->IsMultiplayPassive && Frame % 8 == 0) {
 		int mode = ProductionMode;
-		if (mode == 0 || Session.Type == 0) {
+		if (mode == EVERYTHING || Session.Type == GAME_NORMAL) {
 			AI_Building();
 			AI_Unit();
 			AI_Infantry();
 			AI_Aircraft();
-		} else if (mode == 1) {
+		} else if (mode == BUILDINGS) {
 			AI_Building();
-			if (BuildStructure == -1 || !BuildingTypes[BuildStructure]->Who_Can_Build_Me(true, true, true, this)) {
+			if (BuildStructure == STRUCT_NONE || !BuildingTypes[BuildStructure]->Who_Can_Build_Me(true, true, true, this)) {
 				AI_Unit();
 				AI_Infantry();
 				AI_Aircraft();
 			}
-		} else if (mode == 2) {
+		} else if (mode == UNITS) {
 			AI_Unit();
 			if (!Get_First_Ownable(Rule->HarvesterUnit) || BuildUnit != Get_First_Ownable(Rule->HarvesterUnit)->HeapID) {
 				AI_Infantry();
 				AI_Aircraft();
 			}
-			bool none = BuildUnit == -1 && BuildInfantry == -1 && BuildAircraft == -1;
-			if (BuildUnit != -1 && !UnitTypes[BuildUnit]->Who_Can_Build_Me(true, true, true, this))
+			bool none = BuildUnit == UNIT_NONE && BuildInfantry == INFANTRY_NONE && BuildAircraft == AIRCRAFT_NONE;
+			if (BuildUnit != UNIT_NONE && !UnitTypes[BuildUnit]->Who_Can_Build_Me(true, true, true, this))
 				none = true;
-			if (BuildInfantry != -1 && !InfantryTypes[BuildInfantry]->Who_Can_Build_Me(true, true, true, this))
+			if (BuildInfantry != INFANTRY_NONE && !InfantryTypes[BuildInfantry]->Who_Can_Build_Me(true, true, true, this))
 				none = true;
-			if ((BuildAircraft != -1 && !AircraftTypes[BuildAircraft]->Who_Can_Build_Me(true, true, true, this)) || none)
+			if ((BuildAircraft != AIRCRAFT_NONE && !AircraftTypes[BuildAircraft]->Who_Can_Build_Me(true, true, true, this)) || none)
 				AI_Building();
 		}
 	}
@@ -1352,7 +1352,7 @@ void HouseClass::AI()
 // FUNCTION: GAMEMD 0x004F9370
 void HouseClass::Super_Weapon_Handler(void)
 {
-	for (int i = 0; i < SuperWeapon.Count(); i++) {
+	for (int i = SUPER_FIRST; i < SuperWeapon.Count(); i++) {
 		SuperClass * super = SuperWeapon[i];
 		if (super->AI(this == PlayerPtr)) {
 			if (this == PlayerPtr) {
@@ -2573,7 +2573,7 @@ void HouseClass::MPlayer_Defeated(void)
 		Session.MultiplayerObserver = 1;
 		Map.Reveal_The_Map(this);
 		Map.Toggle_Radar(true);
-		HiddenSurface->Fill(0);
+		HiddenSurface->Fill(TBLACK);
 		Map.Flag_To_Redraw(GS_REDRAW_ALL);
 		memset(Session.PlayerChatEnabled, true, sizeof(Session.PlayerChatEnabled));
 		if (WS_Top_Window_ID() == 0x73) {
@@ -2581,7 +2581,7 @@ void HouseClass::MPlayer_Defeated(void)
 		}
 		if (ObserverHouse != PlayerPtr) {
 			swprintf(txt, StringTable::LoadString("TXT_PLAYER_DEFEATED", NULL, "D:\\ra2mdpost\\House.CPP", 4995), UIName);
-			Session.Messages.Add_Message(NULL, 0, txt, Session.Color_Index_To_Scheme(Session.PrefColor), TextPrintType(0x4046), int(Rule->MessageDelay * TICKS_PER_MINUTE), false);
+			Session.Messages.Add_Message(NULL, 0, txt, Session.Color_Index_To_Scheme(Session.PrefColor), TextPrintType(TPF_6PT_GRAD|TPF_USE_GRAD_PAL|TPF_FULLSHADOW), int(Rule->MessageDelay * TICKS_PER_MINUTE), false);
 			VoxClass::Play("EVA_YouHaveLost", -1, -1);
 		}
 		Map.Flag_To_Redraw();
@@ -2592,7 +2592,7 @@ void HouseClass::MPlayer_Defeated(void)
 			DebugString("MPlayer_Defeated: frame %d, house id %d, MapIsClear set to true\n", Frame, HeapID);
 			if (this != ObserverHouse) {
 				swprintf(txt, StringTable::LoadString("TXT_PLAYER_DEFEATED", NULL, "D:\\ra2mdpost\\House.CPP", 5017), UIName);
-				Session.Messages.Add_Message(NULL, 0, txt, Scheme, TextPrintType(0x4046), int(Rule->MessageDelay * TICKS_PER_MINUTE), false);
+				Session.Messages.Add_Message(NULL, 0, txt, Scheme, TextPrintType(TPF_6PT_GRAD | TPF_USE_GRAD_PAL | TPF_FULLSHADOW), int(Rule->MessageDelay * TICKS_PER_MINUTE), false);
 				VoxClass::Play("EVA_PlayerDefeated", -1, -1);
 			}
 			Map.Flag_To_Redraw();
@@ -4034,7 +4034,7 @@ void HouseClass::Read_All(CCINIClass const & ini)
 	char buffer[HOUSE_NAME_MAX];
 	int count = ini.Entry_Count("Houses");
 
-	for (int i = 0; i < count; i++) {
+	for (int i = HOUSE_FIRST; i < count; i++) {
 		ini.Get_String("Houses", ini.Get_Entry("Houses", i), "", buffer, sizeof(buffer));
 		int country = ini.Get_HousesType(buffer, "Country", HOUSE_NONE);
 		if (country == -1) country = 0;
@@ -4042,7 +4042,7 @@ void HouseClass::Read_All(CCINIClass const & ini)
 		house->IniName = TStringID<HOUSE_NAME_MAX>(buffer);
 	}
 
-	for (int j = 0; j < Houses.Count(); j++) {
+	for (int j = HOUSE_FIRST; j < Houses.Count(); j++) {
 		HouseClass * p = Houses[j];
 		p->Read_INI(ini);
 		if (Session.Type == GAME_NORMAL) {
@@ -4122,7 +4122,7 @@ void HouseClass::Read_INI(CCINIClass const & ini)
 	Make_Ally(Houses[HeapID], false);
 
 	int owners = ini.Get_Houses(name, "Allies", 0);
-	for (int h = 0; h < Houses.Count(); h++) {
+	for (int h = HOUSE_FIRST; h < Houses.Count(); h++) {
 		HouseClass * hptr = Houses[h];
 		if ((owners & (1 << hptr->HeapID)) != 0) {
 			Make_Ally(hptr, false);
@@ -4142,14 +4142,14 @@ void HouseClass::Write_All(CCINIClass & ini)
 
 	ini.Clear("Houses");
 
-	for (int i = 0; i < Houses.Count(); i++) {
+	for (int i = HOUSE_FIRST; i < Houses.Count(); i++) {
 		char name[32];
 		strcpy(name, Houses[i]->IniName);
 		sprintf(buffer, "%d", i);
 		ini.Put_String("Houses", buffer, name);
 	}
 
-	for (int j = 0; j < Houses.Count(); j++) {
+	for (int j = HOUSE_FIRST; j < Houses.Count(); j++) {
 		Houses[j]->Write_INI(ini);
 	}
 }
@@ -5537,7 +5537,7 @@ void HouseClass::Plan_Naval_Yard_Path(int index)
 	int zone = Map.Get_Cell_Zone(&center, MZONE_NORMAL, false);
 	Cell start = Map.Nearby_Location(center, SPEED_FOOT, zone, MZONE_NORMAL, false, Point2D(1, 1), false, false, false, true, Cell(0, 0));
 	int waterzone = -1;
-	if (Map.Find_Largest_Water_Zone(&waterzone) < 3000) {
+	if (Map.Find_Largest_Water_Zone(&waterzone) < MinNavalWaterZoneSize) {
 		Base.Nodes.Delete_Index(index);
 		NodeLogic_1F0 = false;
 		return;
@@ -5554,7 +5554,7 @@ void HouseClass::Plan_Naval_Yard_Path(int index)
 	}
 
 	DynamicVectorClass<Cell> cells;
-	Map.Find_Water_Cells_Around(&center, 25, 30, MZONE_WATER, waterzone, &cells, width, height);
+	Map.Find_Water_Cells_Around(&center, NavalYardSearchRadius, NavalYardMaxCells, MZONE_WATER, waterzone, &cells, width, height);
 	if (cells.Count() == 0) {
 		Base.Nodes.Delete_Index(index);
 		NodeLogic_1F0 = false;

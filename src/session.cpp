@@ -290,7 +290,7 @@ SessionClass::SessionClass(void) :
 	SquadAlliances = false;
 	SawGameCompletion = false;
 	OutOfSync = false;
-	MaxPlayers = 8;
+	MaxPlayers = MAX_PLAYERS;
 	NumPlayers = 0;
 	FrameSendRate = DEFAULT_FRAME_SEND_RATE;
 	MaxAhead = FrameSendRate * 3;
@@ -620,7 +620,7 @@ void SessionClass::Read_MultiPlayer_Settings(void)
 	LAN.Read(RA2MDINI, "LAN", 2, 2);
 	WOL.Read(RA2MDINI, "WonlinePref", 2, 2);
 
-	RA2MDINI.Get_String("SerialDefaults", "ModemName", buf, SerialDefaults.ModemName, 0x3F);
+	RA2MDINI.Get_String("SerialDefaults", "ModemName", buf, SerialDefaults.ModemName, MODEM_NAME_MAX);
 	if (strcmp(SerialDefaults.ModemName, buf) == 0) {
 		SerialDefaults.ModemName[0] = 0;
 	}
@@ -637,13 +637,13 @@ void SessionClass::Read_MultiPlayer_Settings(void)
 			break;
 		}
 	}
-	if (i == 2) {
+	if (i == DIAL_METHODS) {
 		SerialDefaults.DialMethod = DIAL_TOUCH_TONE;
 	}
 
 	SerialDefaults.InitStringIndex = RA2MDINI.Get_Int("SerialDefaults", "InitStringIndex", -1);
-	SerialDefaults.CallWaitStringIndex = RA2MDINI.Get_Int("SerialDefaults", "CallWaitStringIndex", 3);
-	RA2MDINI.Get_String("SerialDefaults", "CallWaitString", "", SerialDefaults.CallWaitString, 0x10);
+	SerialDefaults.CallWaitStringIndex = RA2MDINI.Get_Int("SerialDefaults", "CallWaitStringIndex", CALL_WAIT_CUSTOM);
+	RA2MDINI.Get_String("SerialDefaults", "CallWaitString", "", SerialDefaults.CallWaitString, CWAITSTRBUF_MAX);
 
 	if (SerialDefaults.IRQ == 0 || SerialDefaults.Baud == 0) {
 		SerialDefaults.Port = 0;
@@ -654,11 +654,11 @@ void SessionClass::Read_MultiPlayer_Settings(void)
 	int initcount = RA2MDINI.Entry_Count("InitStrings");
 	int index;
 	for (index = 0; index < initcount; index++) {
-		entry = new char[0x29];
+		entry = new char[INITSTRBUF_MAX];
 		if (entry) {
 			entry[0] = 0;
-			RA2MDINI.Get_String("InitStrings", RA2MDINI.Get_Entry("InitStrings", index), 0, entry,
-									0x29);
+			RA2MDINI.Get_String("InitStrings", RA2MDINI.Get_Entry("InitStrings", index), NULL, entry,
+									INITSTRBUF_MAX);
 			_strupr(entry);
 			InitStrings.Add(entry);
 		}
@@ -668,7 +668,7 @@ void SessionClass::Read_MultiPlayer_Settings(void)
 	int phonecount = RA2MDINI.Entry_Count("PhoneBook");
 	for (index = 0; index < phonecount; index++) {
 		phone = new PhoneEntryClass;
-		RA2MDINI.Get_String("PhoneBook", RA2MDINI.Get_Entry("PhoneBook", index), 0, buf, sizeof(buf));
+		RA2MDINI.Get_String("PhoneBook", RA2MDINI.Get_Entry("PhoneBook", index), NULL, buf, sizeof(buf));
 
 		tokenptr = strtok(buf, "|");
 		if (tokenptr) {
@@ -678,7 +678,7 @@ void SessionClass::Read_MultiPlayer_Settings(void)
 			phone->Name[0] = 0;
 		}
 
-		tokenptr = strtok(0, "|");
+		tokenptr = strtok(NULL, "|");
 		if (tokenptr) {
 			strcpy(phone->Number, tokenptr);
 			_strupr(phone->Number);
@@ -686,42 +686,42 @@ void SessionClass::Read_MultiPlayer_Settings(void)
 			phone->Number[0] = 0;
 		}
 
-		tokenptr = strtok(0, "|");
+		tokenptr = strtok(NULL, "|");
 		if (tokenptr) {
 			sscanf(tokenptr, "%x", &phone->Settings.Port);
 		} else {
 			phone->Settings.Port = 0;
 		}
 
-		tokenptr = strtok(0, "|");
+		tokenptr = strtok(NULL, "|");
 		if (tokenptr) {
 			phone->Settings.IRQ = atoi(tokenptr);
 		} else {
 			phone->Settings.IRQ = -1;
 		}
 
-		tokenptr = strtok(0, "|");
+		tokenptr = strtok(NULL, "|");
 		if (tokenptr) {
 			phone->Settings.Baud = atoi(tokenptr);
 		} else {
 			phone->Settings.Baud = -1;
 		}
 
-		tokenptr = strtok(0, "|");
+		tokenptr = strtok(NULL, "|");
 		if (tokenptr) {
 			phone->Settings.Compression = atoi(tokenptr);
 		} else {
 			phone->Settings.Compression = -1;
 		}
 
-		tokenptr = strtok(0, "|");
+		tokenptr = strtok(NULL, "|");
 		if (tokenptr) {
 			phone->Settings.ErrorCorrection = atoi(tokenptr);
 		} else {
 			phone->Settings.ErrorCorrection = 0;
 		}
 
-		tokenptr = strtok(0, "|");
+		tokenptr = strtok(NULL, "|");
 		if (tokenptr) {
 			strcpy(buf, tokenptr);
 			for (i = 0; i < DIAL_METHODS; i++) {
@@ -730,28 +730,28 @@ void SessionClass::Read_MultiPlayer_Settings(void)
 					break;
 				}
 			}
-			if (i == 2) {
+			if (i == DIAL_METHODS) {
 				phone->Settings.DialMethod = DIAL_TOUCH_TONE;
 			}
 		} else {
 			phone->Settings.DialMethod = DIAL_TOUCH_TONE;
 		}
 
-		tokenptr = strtok(0, "|");
+		tokenptr = strtok(NULL, "|");
 		if (tokenptr) {
 			phone->Settings.InitStringIndex = atoi(tokenptr);
 		} else {
 			phone->Settings.InitStringIndex = -1;
 		}
 
-		tokenptr = strtok(0, "|");
+		tokenptr = strtok(NULL, "|");
 		if (tokenptr) {
 			phone->Settings.CallWaitStringIndex = atoi(tokenptr);
 		} else {
-			phone->Settings.CallWaitStringIndex = 3;
+			phone->Settings.CallWaitStringIndex = CALL_WAIT_CUSTOM;
 		}
 
-		tokenptr = strtok(0, "|");
+		tokenptr = strtok(NULL, "|");
 		if (tokenptr) {
 			strcpy(phone->Settings.CallWaitString, tokenptr);
 		} else {
@@ -1510,7 +1510,7 @@ void SessionClass::Update_Progress(int percent)
 		return;
 	}
 
-	CDTimerClass<SystemTimerClass> timer = 240;
+	CDTimerClass<SystemTimerClass> timer = 4 * TIMER_SECOND;
 
 	switch (Type) {
 		case GAME_IPX:

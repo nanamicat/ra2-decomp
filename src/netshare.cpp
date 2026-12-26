@@ -456,7 +456,7 @@ int ODMessageBox(const wchar_t * text, int type, bool (*callback)(void), bool la
 		}
 		HWND dialog = WS_Create_Dialog(ProgramInstance, id, MainWindow, ODMessageBox_Proc, FALSE);
 		UI::RegisterWindow(dialog, id);
-		if (type == 0) {
+		if (type == MB_OK) {
 			HWND ok = GetDlgItem(dialog, IDOK);
 			SetWindowLong(ok, GWL_STYLE, GetWindowLong(ok, GWL_STYLE) | WS_VISIBLE);
 			if (large) {
@@ -1784,7 +1784,7 @@ int RandomMapWaypointCount(int index)
 
 		int count = 0;
 
-		for (int i = 0; i < 8; i++) {
+		for (int i = 0; i < MAX_PLAYERS; i++) {
 			sprintf(wp, "%d", i);
 			if (ini.Get_Int("Waypoints", wp, -1) != -1) {
 				count++;
@@ -2371,7 +2371,7 @@ void Receive_Random_Map_Preview(void)
 	bool got_file = Get_File_From_Host(preview_name, GAME_IPX, false);
 	if (!got_file) {
 		DebugString("got_file is false. Download failed\n");
-		Ipx.Set_Timing(30, -1, 600);
+		Ipx.Set_Timing(TIMER_SECOND / 2, -1, 10 * TIMER_SECOND);
 		return;
 	}
 
@@ -2402,7 +2402,7 @@ void Receive_Random_Map_Preview(void)
 	delete [] preview;
 	delete [] buffer;
 
-	Ipx.Set_Timing(30, -1, 600);
+	Ipx.Set_Timing(TIMER_SECOND / 2, -1, 10 * TIMER_SECOND);
 }
 
 
@@ -2675,7 +2675,7 @@ int CreateRandomMap(void)
 		result = Do_Random_Map_Dialog(MapGen_Call_Back);
 	}
 
-	if (result != 1) {
+	if (result != IDOK) {
 		return(-1);
 	}
 

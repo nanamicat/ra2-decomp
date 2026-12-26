@@ -850,7 +850,7 @@ void __fastcall ViewHTML(const char * name, int no_ask)
 			return;
 		}
 	} else if (result <= 32) {
-		ODMessageBox(StringTable::LoadString("TXT_NOBROWSER", NULL, "D:\\ra2mdpost\\wonline.cpp", 0x5BA), 0, Wait_Callback_Thunk, 0);
+		ODMessageBox(StringTable::LoadString("TXT_NOBROWSER", NULL, "D:\\ra2mdpost\\wonline.cpp", 0x5BA), MB_OK, Wait_Callback_Thunk, 0);
 	}
 }
 
@@ -867,10 +867,10 @@ void __fastcall Update_Observer_Buttons(HWND dialog);
 // FUNCTION: GAMEMD 0x0077DED0
 void Read_WOL_Settings(void)
 {
-	g_AllowPage = RA2MDINI.Get_Int("WOnline", "AllowPage", 1);
-	g_AllowFind = RA2MDINI.Get_Int("WOnline", "AllowFind", 1);
-	g_LangFilter = RA2MDINI.Get_Int("WOnline", "LangFilter", 1);
-	g_LobbyMusic = RA2MDINI.Get_Int("WOnline", "LobMusic", 1);
+	g_AllowPage = RA2MDINI.Get_Int("WOnline", "AllowPage", TRUE);
+	g_AllowFind = RA2MDINI.Get_Int("WOnline", "AllowFind", TRUE);
+	g_LangFilter = RA2MDINI.Get_Int("WOnline", "LangFilter", TRUE);
+	g_LobbyMusic = RA2MDINI.Get_Int("WOnline", "LobMusic", TRUE);
 	g_ShowAllChannels = RA2MDINI.Get_Int("WOnline", "ShowAll", 1);
 	g_DisplayAsian = RA2MDINI.Get_Int("WOnline", "DisplayAsian", 1);
 	g_DisplayLatin = RA2MDINI.Get_Int("WOnline", "DisplayLatin", 1);
@@ -1612,7 +1612,7 @@ void Reset_WOL_Globals(void)
 		g_SelectedLadderSKU = sku;
 		g_ActiveLadder = &g_GeneralLadderDict;
 	}
-	memset(&g_CurrentChannel, 0, 0x10C);
+	memset(&g_CurrentChannel, 0, sizeof(g_CurrentChannel));
 	memset(&s_TempChannel, 0, 0x10C);
 	memset(&PlayerState.GameServer, 0, sizeof(PlayerState.GameServer));
 	memset(&g_WDTServer, 0, sizeof(g_WDTServer));
@@ -1625,13 +1625,13 @@ void Reset_WOL_Globals(void)
 	g_TargetServerIndex = 0;
 	g_IsChannelCreator = 0;
 	g_ActiveWaitFlags = 0;
-	g_GameStartRequested = 0;
-	g_IgnoreNetStatus = 0;
+	g_GameStartRequested = false;
+	g_IgnoreNetStatus = false;
 	g_ShowMOTD = 1;
 	g_MessageOfTheDay.clear();
 	memset(g_WaitEventHandles, 0, sizeof(g_WaitEventHandles));
-	g_PlayingNetGame = 0;
-	g_ConnectionLost = 0;
+	g_PlayingNetGame = false;
+	g_ConnectionLost = false;
 	g_ServerType = -1;
 	g_SuspendChatPump = 0;
 	g_LastChatListTime = -1;
@@ -1659,7 +1659,7 @@ void Reset_WOL_Globals(void)
 	g_LadderPos = 1;
 	g_JoinLobbyNow = 0;
 	g_ChanListQueue.clear();
-	g_GameStarted = 0;
+	g_GameStarted = false;
 	g_UserAge = 0;
 	g_UserConsent = 0;
 	g_RuleCRC = RulesClass::Get_Rule_Unique_ID();
@@ -1771,7 +1771,7 @@ WideWstring __fastcall User_Tooltip(User * user)
 	}
 	if (g_UserLocales.contains(name)) {
 		if (g_pChat) {
-			int locale = 0;
+			int locale = LOC_UNKNOWN;
 			g_UserLocales.getValue(name, locale);
 			if (locale) {
 				text += Wide_Prepend(L" : ", Locale_Name(locale));
@@ -2994,7 +2994,7 @@ void __fastcall Draw_Player_List(int keep_selection, bool flag)
 
 			ladder_name.set((char *)user.name);
 			ladder_name.toLower();
-			int locale = 0;
+			int locale = LOC_UNKNOWN;
 			memset(localestring, 0, sizeof(localestring));
 			if (g_UserLocales.contains(ladder_name) && (g_pChat)) {
 				g_UserLocales.getValue(ladder_name, locale);
@@ -3114,7 +3114,7 @@ void __fastcall Draw_Player_List(int keep_selection, bool flag)
 
 			slot_index = Player_Name_To_Index((char *)user.name);
 
-			house = 0;
+			house = HOUSE_GOOD;
 			star = 0;
 			if (slot_index != -1) {
 				house = g_UserInfo[slot_index].House;
@@ -6524,7 +6524,7 @@ static inline void Reset_Wait_Event_At(int index)
 // FUNCTION: GAMEMD 0x00785EA0
 void Logout_WOnline(void)
 {
-	g_IgnoreNetStatus = 1;
+	g_IgnoreNetStatus = TRUE;
 	if (Session.Type == GAME_INTERNET && Session.WOLWelcomeChoice == 3) {
 		g_WDTTeams.clear();
 	}
@@ -6533,7 +6533,7 @@ void Logout_WOnline(void)
 			Reset_Wait_Event_At(i);
 		}
 		WOL_Wait_Callback();
-		if (g_pChat->RequestLogout() == 0) {
+		if (g_pChat->RequestLogout() == S_OK) {
 			Show_Wait_Window(WOL_WAIT_LOGOUT_DONE, StringTable::LoadString("TXT_WOL_LOGGING_OUT", NULL, "D:\\ra2mdpost\\wonline.cpp", 0x2537), 0);
 			for (int tries = 0; tries < 5; tries++) {
 				DWORD index;
@@ -6804,9 +6804,9 @@ bool __fastcall Connect_To_Server(Server * server)
 	}
 	Wstring key = ((Wstring const &)g_NickName).toLower();
 	if (g_UserLocales.contains(key)) {
-		int locale = 0;
+		int locale = LOC_UNKNOWN;
 		g_UserLocales.getValue(key, locale);
-		if (locale != 0) {
+		if (locale != LOC_UNKNOWN) {
 			Check_Locale(key, locale, profile, user);
 			return true;
 		}
@@ -7103,21 +7103,21 @@ int __fastcall Join_WOL_Lobby(HWND win, bool flag)
 {
 	int retval = 0;
 
-	if (g_PlayingNetGame && Is_WDT_Session() && Session.Winner != -1 && Session.Winner < 8) {
+	if (g_PlayingNetGame && Is_WDT_Session() && Session.Winner != -1 && Session.Winner < MAX_PLAYERS) {
 		Wstring name = Narrow_Text(Session.Score[Session.Winner].Name);
 		if (strnicmp(name.get(), Session.Handle, sizeof(Session.Handle)) == 0) {
-			if (Session.House == 0) {
+			if (Session.House == HOUSE_GOOD) {
 				Play_WDT_Sound(g_WDT_GDIWinEmphasisSounds);
-			} else if (Session.House == 1) {
+			} else if (Session.House == HOUSE_BAD) {
 				Play_WDT_Sound(g_WDT_NodWinEmphasisSounds);
 			}
-		} else if (Session.House == 0) {
+		} else if (Session.House == HOUSE_GOOD) {
 			Play_WDT_Sound(g_WDT_GDILoseEmphasisSounds);
 		}
 	}
 
-	g_PlayingNetGame = 0;
-	g_GameStarted = 0;
+	g_PlayingNetGame = false;
+	g_GameStarted = false;
 	if (Is_WDT_Session()) {
 		g_pChat->RequestSetTeam(Session.House);
 		if (!g_WDTSoundsInited) {
@@ -7158,7 +7158,7 @@ int __fastcall Join_WOL_Lobby(HWND win, bool flag)
 	}
 
 	g_SquadInfoRequests++;
-	g_RequestingOwnSquadInfo = 1;
+	g_RequestingOwnSquadInfo = true;
 	g_pChat->RequestSquadInfo(0);
 
 	Reset_Buddy_Lists();
@@ -7244,14 +7244,14 @@ int __fastcall Join_WOL_Lobby(HWND win, bool flag)
 logout:
 	WS_Destroy_Dialog(win, 0);
 	WOL_Wait_Callback();
-	win = 0;
+	win = NULL;
 	if (g_pChat) {
 		g_pChat->RequestChannelLeave();
 	}
 
 cleanup:
 	Close_Wonline_Wait(WOL_WAIT_ALL);
-	ODMessageBox(g_LastErrorMessage, 0, Wait_Callback_Thunk, 0);
+	ODMessageBox(g_LastErrorMessage, MB_OK, Wait_Callback_Thunk, 0);
 	if (win) {
 		WS_Destroy_Dialog(win, 0);
 	}
@@ -7259,7 +7259,7 @@ cleanup:
 	}
 	Free_Custom_Match_Lobby_Art();
 	if (retval == 1) {
-		g_PlayingNetGame = 1;
+		g_PlayingNetGame = true;
 	}
 	if (Is_WDT_Session()) {
 		g_WDTTeams.clear();
@@ -10324,7 +10324,7 @@ BOOL CALLBACK WOL_Game_Options_Proc(HWND window, UINT message, WPARAM wparam, LP
 															   "D:\\ra2mdpost\\wonline.cpp", 0x40bf));
 					return 0;
 				}
-			if (Session.Type == 4 && Session.WOLWelcomeChoice == 3) {
+			if (Session.Type == GAME_INTERNET && Session.WOLWelcomeChoice == 3) {
 				if (g_UserList.length() < (int)g_CurrentChannel.maxUsers) {
 					PMessagePrintf(
 						-1,
@@ -12716,7 +12716,7 @@ bool Handle_Preview_Download(void)
 					g_RecievingPreview = true;
 					Receive_Random_Map_Preview();
 					g_RecievingPreview = false;
-					Ipx.Set_Timing(30, -1, 600);
+					Ipx.Set_Timing(TIMER_SECOND / 2, -1, 10 * TIMER_SECOND);
 					return true;
 				}
 			}
@@ -13217,7 +13217,7 @@ bool Request_WDT_Cycle(void)
 	long result = g_pNetUtil->RequestWDTState(g_WDTHost, g_WDTPort, 3);
 	DebugString("WDTHost is %s, port is %d\n", g_WDTHost, g_WDTPort);
 	DebugString("Requesting current WDT cycle\n");
-	if (result != 0) {
+	if (result != S_OK) {
 		ODMessageBox(StringTable::LoadString("TXT_WDT_NET_ERR", NULL, "D:\\ra2mdpost\\wonline.cpp", 0x5F83), 0, Wait_Callback_Thunk, 0);
 		return false;
 	}
@@ -13259,7 +13259,7 @@ failed:
 	}
 	result = g_pNetUtil->RequestWDTState(g_WDTHost, g_WDTPort, 5);
 	DebugString("Requesting Previous Cycle\n");
-	if (result != 0) {
+	if (result != S_OK) {
 		Close_Wait_Dialog();
 		return false;
 	}
@@ -13338,7 +13338,7 @@ void Init_WDT_Sounds(void)
 	g_WDT_GDITerritoryWinSounds.addHead(_sound_names[14]);
 	g_WDT_GDITerritoryLoseSounds.addHead(_sound_names[15]);
 
-	g_WDTSoundsInited = 1;
+	g_WDTSoundsInited = true;
 }
 
 // SYNTHETIC: GAMEMD 0x00798120 SYMBOL
@@ -13355,7 +13355,7 @@ void Deinit_WDT_Sounds(void)
 	g_WDT_GDITerritoryWinSounds.clear();
 	g_WDT_NodTerritoryLoseSounds.clear();
 	g_WDT_GDITerritoryLoseSounds.clear();
-	g_WDTSoundsInited = 0;
+	g_WDTSoundsInited = false;
 }
 
 // FUNCTION: GAMEMD 0x007982A0
@@ -13879,7 +13879,7 @@ BOOL CALLBACK My_Information_Dialog_Proc(HWND window, UINT message, WPARAM wpara
 				case IDC_PERSONA_LOCALE:
 					switch (HIWORD(wparam)) {
 						case CBN_SELCHANGE: {
-							int locale = 0;
+							int locale = LOC_UNKNOWN;
 							int item = SendMessage((HWND)lparam, CB_GETCURSEL, 0, 0);
 							if (item != -1) {
 								locale = SendMessage((HWND)lparam, CB_GETITEMDATA, item, 0);
@@ -14243,7 +14243,7 @@ BOOL CALLBACK Wonline_Account_Dialog_Proc(HWND window, UINT message, WPARAM wpar
 					if (WS_Find_Dialog(IDD_WOL_LOGIN_LIMITED) && g_PlayerProfile.Get()) {
 						HWND combo = GetDlgItem(window, IDC_PERSONA_LOCALE);
 						int item = SendMessage(combo, CB_GETCURSEL, 0, 0);
-						int locale = 0;
+						int locale = LOC_UNKNOWN;
 						if (item != -1) {
 							locale = SendMessage(combo, CB_GETITEMDATA, item, 0);
 						}
@@ -16028,7 +16028,7 @@ bool Request_Match(void)
 	Wstring nick(g_NickName);
 	nick.toLower();
 	if (g_UserLocales.contains(nick)) {
-		int locale = 0;
+		int locale = LOC_UNKNOWN;
 		g_UserLocales.getValue(nick, locale);
 		request += ", LOC=";
 		request += Wstring_FromInt(locale);

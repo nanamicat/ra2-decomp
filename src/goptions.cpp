@@ -310,8 +310,8 @@ void Game_Options_On_INITDIALOG(HWND window)
 
 		handle = GetDlgItem(window, IDC_GAME_SPEED_SLIDER);
 		if (handle) {
-			Slider_SetRange(handle, 0, 6);
-			Slider_SetPos(handle, 6 - Options.GameSpeed);
+			Slider_SetRange(handle, 0, OptionsClass::MAX_SPEED_SETTING-1);
+			Slider_SetPos(handle, (OptionsClass::MAX_SPEED_SETTING-1) - Options.GameSpeed);
 		}
 	}
 }

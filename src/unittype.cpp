@@ -134,7 +134,7 @@ UnitTypeClass::~UnitTypeClass(void)
 UnitType UnitTypeClass::From_Name(char const * name)
 {
 	if (name != NULL) {
-		for (int classid = 0; classid < UnitTypes.Count(); classid++) {
+		for (int classid = UNIT_FIRST; classid < UnitTypes.Count(); classid++) {
 			if (stricmp(UnitTypes[classid]->Name(), name) == 0) {
 				return(UnitType(classid));
 			}
@@ -160,7 +160,7 @@ void UnitTypeClass::One_Time(void)
 {
 	if (EightBitSurface == NULL) {
 		EightBitSurface = new BSurface(256, 256, 1);
-		EightBitSurface->Fill(0);
+		EightBitSurface->Fill(TBLACK);
 	}
 	if (EightBitDrawer == NULL) {
 		EightBitDrawer = new ConvertClass(GamePalette, GamePalette, *EightBitSurface, 1, false);

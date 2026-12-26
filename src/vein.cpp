@@ -484,7 +484,7 @@ void VeinholeMonsterClass::Grow(void)
 {
 	if (GrowthLogic.GrowthQueue && GrowthLogic.GrowthCount <= Rule->MaxVeinholeGrowth - 40 && VeinCount <= Rule->MaxVeinholeGrowth - 100 && Scen->IsVeinGrowth) {
 		int index = 0;
-		int count = (abs(Scen->RandomNumber) % 5) + 1;
+		int count = (abs(Scen->RandomNumber) % MaxVeinGrowth) + 1;
 		CellNode * node = GrowthLogic.GrowthQueue->Extract_Min();
 
 		while (index < count && node != NULL) {
@@ -536,7 +536,7 @@ void VeinholeMonsterClass::Shrink(void)
 {
 	if (GrowthLogic.GrowthQueue != NULL) {
 		int index = 0;
-		int count = abs(Scen->RandomNumber()) % 4 + 1;
+		int count = abs(Scen->RandomNumber()) % MaxVeinShrink + 1;
 		CellNode * node = GrowthLogic.GrowthQueue->Extract_Min();
 
 		while (index < count && node != NULL) {

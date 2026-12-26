@@ -556,7 +556,7 @@ bool ParasiteClass::CanExistOnVictimCell(void) const
 				blocked = false;
 			}
 			int overlay = Victim->Get_Cell_Ptr()->Overlay;
-			if (overlay >= 0x4A && overlay <= 0x63) {
+			if (overlay >= OVERLAY_LOWBRIDGE_01 && overlay <= OVERLAY_LOWBRIDGE_26) {
 				blocked = false;
 			}
 			if ((overlay < 0xCD || overlay > 0xE6) && blocked) {
@@ -600,7 +600,7 @@ Coord ParasiteClass::Get_Exit_Coord(void)
 				blocked = false;
 			}
 			int overlay = Victim->Get_Cell_Ptr()->Overlay;
-			if (overlay >= 0x4A && overlay <= 0x63) {
+			if (overlay >= OVERLAY_LOWBRIDGE_01 && overlay <= OVERLAY_LOWBRIDGE_26) {
 				blocked = false;
 			}
 			if ((overlay < 0xCD || overlay > 0xE6) && blocked) {

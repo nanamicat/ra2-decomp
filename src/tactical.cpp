@@ -263,25 +263,28 @@ LEPTON Tactical::Pixel_To_Z_Lepton(int pixel)
 	return(LEPTON(ZLeptonsPerPixel * (pixel - 0.5)));
 }
 
+#define EDGE_ZONE_W (ISO_TILE_PIXEL_W * 6)
+#define EDGE_ZONE_H (ISO_TILE_PIXEL_H * 6)
+
 // FUNCTION: GAMEMD 0x006D2140
 bool Tactical::Coord_To_Pixel(Coord const & coord, Point2D & pixel)
 {
 	pixel = Coord_To_Pixel_Absolute(coord);
 	pixel.TPoint2D<int>::operator-=(Point2D(TacPixelX, TacPixelY));
 
-	if (pixel.X < -360) {
+	if (pixel.X < -EDGE_ZONE_W) {
 		return(false);
 	}
 
-	if (pixel.X > TacticalDimensions.Width + 360) {
+	if (pixel.X > TacticalDimensions.Width + EDGE_ZONE_W) {
 		return(false);
 	}
 
-	if (pixel.Y < -180) {
+	if (pixel.Y < -EDGE_ZONE_H) {
 		return(false);
 	}
 
-	if (pixel.Y > TacticalDimensions.Height + 180) {
+	if (pixel.Y > TacticalDimensions.Height + EDGE_ZONE_H) {
 		return(false);
 	}
 
@@ -1324,7 +1327,7 @@ void Tactical::Draw_Firestorm_Wall_Placement(bool drawtrans, Cell cell)
 void Tactical::Draw_Wall_Placement(bool drawtrans, Cell cell)
 {
 	OverlayTypeClass const * to_overlay = ((BuildingClass *)Map.PendingObjectPtr)->Class->ToOverlay;
-	if (to_overlay == 0) {
+	if (to_overlay == NULL) {
 		return;
 	}
 
@@ -1438,8 +1441,8 @@ void Tactical::Rectangular_To_Isometric(int xin, int yin, int & xout, int & yout
 // FUNCTION: GAMEMD 0x006D6220
 void Tactical::Isometric_To_Rectangular(int xin, int yin, int & xout, int & yout)
 {
-	xout = ((60 / 2) * yin + (30 / 2) * xin) / 576 - 65536;
-	yout = ((60 / 2) * yin - (30 / 2) * xin) / 576 + 65536;
+	xout = ((ISO_TILE_PIXEL_W / 2) * yin + (ISO_TILE_PIXEL_H / 2) * xin) / 576 - 65536;
+	yout = ((ISO_TILE_PIXEL_W / 2) * yin - (ISO_TILE_PIXEL_H / 2) * xin) / 576 + 65536;
 }
 
 // FUNCTION: GAMEMD 0x006D6280
@@ -1447,7 +1450,7 @@ void Tactical::Cell_To_Rectangular(int xin, int yin, int & xout, int & yout)
 {
 	int xsh = xin << 8;
 	int ysh = yin << 8;
-	xout = ((60 / 2) * ysh + (30 / 2) * xsh) / 576 - 65536;
+	xout = ((60 / 2) * ysh + (ISO_TILE_PIXEL_H / 2) * xsh) / 576 - 65536;
 	yout = ((60 / 2) * ysh - (30 / 2) * xsh) / 576 + 65536;
 }
 
@@ -1456,10 +1459,10 @@ void Tactical::Lepton_To_Map_Pixel(int xin, int yin, int & xout, int & yout)
 {
 	Rectangular_To_Isometric(xin, yin, xout, yout);
 
-	xout = xout / 256;
-	yout = yout / 256;
+	xout = xout / CELL_LEPTON_W;
+	yout = yout / CELL_LEPTON_H;
 
-	xout += (60 / 2) * 512;
+	xout += (ISO_TILE_PIXEL_W / 2) * MAP_CELL_H;
 }
 
 // FUNCTION: GAMEMD 0x006D6370
@@ -2137,11 +2140,11 @@ void Tactical::Scroll_Map(FacingType facing, int distance)
 // FUNCTION: GAMEMD 0x006D8640
 bool Tactical::Clamp_To_Tactical_Rect(Point2D & pixel)
 {
-	int xmin = TacticalRect.Width / 2 - (60 >> 1) * (Map.PlayRect.Width - 2 * Map.LocalRect.X);
-	int xmax = xmin + 60 * Map.LocalRect.Width - TacticalRect.Width;
+	int xmin = TacticalRect.Width / 2 - (ISO_TILE_PIXEL_W >> 1) * (Map.PlayRect.Width - 2 * Map.LocalRect.X);
+	int xmax = xmin + ISO_TILE_PIXEL_W * Map.LocalRect.Width - TacticalRect.Width;
 
-	int ymin = TacticalRect.Height / 2 + (30 >> 1) * (Map.PlayRect.Width + 2 * Map.LocalRect.Y - 5);
-	int ymax = ymin + 30 * (2 * Map.LocalRect.Height + 9) / 2 - TacticalRect.Height;
+	int ymin = TacticalRect.Height / 2 + (ISO_TILE_PIXEL_H >> 1) * (Map.PlayRect.Width + 2 * Map.LocalRect.Y - 5);
+	int ymax = ymin + ISO_TILE_PIXEL_H * (2 * Map.LocalRect.Height + 9) / 2 - TacticalRect.Height;
 
 	bool clamped = false;
 
@@ -2839,12 +2842,12 @@ void Tactical::Flag_Cell(CellClass & cell)
 			Coord_To_Pixel(ground, pixel);
 		}
 
-		if (pixel.X >= TacticalRect.X - 30
-			&& pixel.Y >= -30
-			&& pixel.X <= TacticalRect.X + TacticalRect.Width + 30
-			&& pixel.Y <= TacticalRect.Y + TacticalRect.Height + 15) {
+		if (pixel.X >= TacticalRect.X - ISO_TILE_PIXEL_W / 2
+			&& pixel.Y >= -ISO_TILE_PIXEL_H
+			&& pixel.X <= TacticalRect.X + TacticalRect.Width + ISO_TILE_PIXEL_W / 2
+			&& pixel.Y <= TacticalRect.Y + TacticalRect.Height + ISO_TILE_PIXEL_H / 2) {
 
-			if (CellRedrawCount < 799) {
+			if (CellRedrawCount < ARRAY_SIZE(CellRedraw) - 1) {
 				CellRedraw[CellRedrawCount] = &cell;
 				CellRedrawCount++;
 			}
@@ -3013,7 +3016,7 @@ void Tactical::Debug_Draw_Occupier_Links(void)
 			Coord coord2 = object->Center_Coord();
 			Point2D end;
 			Coord_To_Pixel(coord2, end);
-			Rect rect(start.X - 1, start.Y - 1, 3, 3);
+			Rect rect(start.X - 1, start.Y - 1, OccupierMarkerSize, OccupierMarkerSize);
 			LogicalSurface->Fill_Rect(TacticalRect, rect, ocolor1);
 			LogicalSurface->Draw_Line(TacticalRect, start, end, ocolor1);
 		}
@@ -3027,7 +3030,7 @@ void Tactical::Debug_Draw_Occupier_Links(void)
 			Coord coord2 = object->Center_Coord();
 			Point2D end;
 			Coord_To_Pixel(coord2, end);
-			Rect rect(start.X - 1, start.Y - 1, 3, 3);
+			Rect rect(start.X - 1, start.Y - 1, OccupierMarkerSize, OccupierMarkerSize);
 			LogicalSurface->Fill_Rect(TacticalRect, rect, ocolor2);
 			LogicalSurface->Draw_Line(TacticalRect, start, end, ocolor2);
 		}
@@ -3191,7 +3194,7 @@ void Tactical::Draw_Radial_Indicators(void)
 				}
 			}
 		}
-	} else if (Map.IsTargettingMode != -1) {
+	} else if (Map.IsTargettingMode != SUPER_NONE) {
 		SuperWeaponTypeClass * type = SuperWeaponTypes[Map.IsTargettingMode];
 		float range = type->Range;
 		if (range > 0) {

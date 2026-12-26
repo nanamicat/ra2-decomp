@@ -287,7 +287,7 @@ LayerType ObjectClass::In_Which_Layer(void) const
 // FUNCTION: GAMEMD 0x005F42A0
 int ObjectClass::Get_Ownable(void) const
 {
-	return(0x7FFFFFFF);
+	return(INT_MAX);
 }
 
 // FUNCTION: GAMEMD 0x005F42B0
@@ -1462,7 +1462,7 @@ bool ObjectClass::In_Air(void) const
 // FUNCTION: GAMEMD 0x005F6BC0
 TechnoTypeClass const * ObjectClass::Techno_Type_Class(void) const
 {
-	return(0);
+	return(NULL);
 }
 
 // FUNCTION: GAMEMD 0x005F6BD0

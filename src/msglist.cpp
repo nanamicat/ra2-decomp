@@ -610,7 +610,7 @@ void MessageListClass::Draw(void)
 			txt[0] = CursorChar;
 			Point2D pt(EditLabel->X + textwidth, EditLabel->Y);
 			Fancy_Text_Print_Wide(txt, LogicalSurface, &LogicalSurface->Get_Rect(), &pt,
-				ColorSchemes[EditLabel->Color], 0, EditLabel->Style);
+				ColorSchemes[EditLabel->Color], TBLACK, EditLabel->Style);
 		}
 		Show_Mouse();
 	}

@@ -115,8 +115,8 @@ void SpotLightClass::One_Time(void)
 	int j;
 	static bool _one_time;
 	if (!_one_time) {
-		for (i = 0; i < 64; i++) {
-			if (SpotLightSurfaces[i] == 0) SpotLightSurfaces[i] = new BSurface(256,128,1);
+		for (i = 0; i < SPOTLIGHT_SURFACE_COUNT; i++) {
+			if (SpotLightSurfaces[i] == NULL) SpotLightSurfaces[i] = new BSurface(256,128,1);
 			SpotLightSurfaces[i]->Fill(0);
 			BSurface surface(256,256,1);
 			surface.Fill(0);
@@ -131,9 +131,9 @@ void SpotLightClass::One_Time(void)
 			for (j = 0; j < 128; j++)
 				SpotLightSurfaces[i]->Blit_From(Rect(0,j,255,1),surface,Rect(0,2*j,255,1),false,true);
 		}
-		for (i = 0; i < 10; i++) {
-			if (SpotLightSurfaces[i+64] == 0) SpotLightSurfaces[i+64] = new BSurface(256,128,1);
-			SpotLightSurfaces[i+64]->Fill(0);
+		for (i = 0; i < SPOTLIGHT_EXTRA_SURFACE_COUNT; i++) {
+			if (SpotLightSurfaces[i+SPOTLIGHT_SURFACE_COUNT] == NULL) SpotLightSurfaces[i+SPOTLIGHT_SURFACE_COUNT] = new BSurface(256,128,1);
+			SpotLightSurfaces[i+SPOTLIGHT_SURFACE_COUNT]->Fill(0);
 			BSurface surface(256,256,1);
 			surface.Fill(0);
 			Point2D center(128,128);
@@ -141,15 +141,15 @@ void SpotLightClass::One_Time(void)
 			int radius = 60*Rule->SpotlightRadius;
 			surface.Draw_Circle(center,i-int(radius/-358.4),bounds,128-i*6);
 			for (j = 0; j < 128; j++)
-				SpotLightSurfaces[i+64]->Blit_From(Rect(0,j,255,1),surface,Rect(0,2*j,255,1),false,true);
+				SpotLightSurfaces[i+SPOTLIGHT_SURFACE_COUNT]->Blit_From(Rect(0,j,255,1),surface,Rect(0,2*j,255,1),false,true);
 		}
 		_one_time = true;
 	}
 	SpotLightColorMode = DSurface::Get_Primary_Color_Mode();
-	int cpu_type = 5;
+	int cpu_type = PROC_PENTIUM_PRO;
 	bool mmx = false;
 	Get_CPU_Type(cpu_type, mmx);
-	if (mmx && SpotLightMMXBuffer == 0) {
+	if (mmx && SpotLightMMXBuffer == NULL) {
 		SpotLightMMXBuffer = new int[65536];
 		for (int color = 0; color < 65536; color++) {
 			RGBClass rgb = DSurface::Deconstruct_Hicolor_Pixel((unsigned short)color);

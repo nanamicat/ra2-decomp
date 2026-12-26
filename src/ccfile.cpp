@@ -57,7 +57,7 @@ void CCFileClass::Error(int, int, char const *)
 int CCFileClass::Write(void const * buffer, int size)
 {
 	if (Is_Resident()) {
-		Error(13, false, File_Name());
+		Error(EACCES, false, File_Name());
 	}
 	return(BASECLASS::Write(buffer, size));
 }

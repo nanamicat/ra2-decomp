@@ -122,7 +122,7 @@ void IonBlastClass::AI()
 		TacticalMap->Coord_To_Pixel(Position, point);
 
 		if (Lifetime == 0) {
-			if (Map[Position].Land_Type() == 2) {
+			if (Map[Position].Land_Type() == LAND_WATER) {
 				new AnimClass(
 					Rule->SplashList[Rule->SplashList.Count() - 1],
 					Position + Coord(0, 0, 5), 0, 1,
@@ -142,13 +142,13 @@ void IonBlastClass::AI()
 					Position.X, Position.Y,
 					BRIDGE_LEPTON_HEIGHT + Position.Z);
 				Explosion_Damage(
-					coord, Rule->IonCannonDamage, 0,
-					Rule->IonCannonWarhead, 1);
+					coord, Rule->IonCannonDamage, NULL,
+					Rule->IonCannonWarhead, true);
 			}
 
 			Explosion_Damage(
-				Position, Rule->IonCannonDamage, 0,
-				Rule->IonCannonWarhead, 1);
+				Position, Rule->IonCannonDamage, NULL,
+				Rule->IonCannonWarhead, true);
 			Combat_Lighting(
 				Position, Rule->IonCannonDamage,
 				Rule->IonCannonWarhead, 0, 0);
@@ -161,7 +161,7 @@ void IonBlastClass::AI()
 				CellClass &cell = Map[center + Cell(x_offset, y_offset)];
 				ObjectClass *occupier = cell.Cell_Occupier();
 
-				while (occupier != 0) {
+				while (occupier != NULL) {
 					if (occupier->Fetch_RTTI() == RTTI_INFANTRY ||
 						occupier->Fetch_RTTI() == RTTI_UNIT) {
 						FootClass *foot = (FootClass *)occupier;

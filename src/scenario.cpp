@@ -781,7 +781,7 @@ bool Read_Scenario(char const * fname)
 
 	if (!read_ok) {
 		DebugString("Error - Unable to read scenario: %s\n", name);
-		Set_Palette(GamePalette, 7, Call_Back);
+		Set_Palette(GamePalette, FADE_PALETTE_FAST, Call_Back);
 		WWMessageBox().Process(StringTable::LoadString("TXT_UNABLE_READ_SCENARIO", NULL, "D:\\ra2mdpost\\Scenario.CPP", 0x50d), StringTable::LoadString("TXT_OK", NULL, "D:\\ra2mdpost\\Scenario.CPP", 0x50d), NULL, NULL, false);
 
 		ScenarioInit--;
@@ -796,12 +796,12 @@ bool Read_Scenario(char const * fname)
 	Session.Messages.Init(
 		TacticalRect.X + 3, TacticalRect.Y,
 		6,
-		98,
+		MAX_MESSAGE_LENGTH - 14,
 		7 * 2,
 		-1, -1,
 		0,
 		20,
-		98,
+		MAX_MESSAGE_LENGTH - 14,
 		TacticalRect.Width - 6);
 
 	Fill_In_Data();
@@ -884,15 +884,15 @@ void Fill_In_Data(void)
 	for (index = 0; index < TagTypes.Count(); index++) {
 		TagTypeClass * tp = TagTypes[index];
 
-		if (tp->Attaches_To() & 4) {
+		if (tp->Attaches_To() & ATTACH_MAP) {
 			MapTags.Add(Find_Or_Make(tp));
 		}
 
-		if (tp->Attaches_To() & 0x10) {
+		if (tp->Attaches_To() & ATTACH_GENERAL) {
 			LogicTags.Add(Find_Or_Make(tp));
 		}
 
-		if (tp->Attaches_To() & 8) {
+		if (tp->Attaches_To() & ATTACH_HOUSE) {
 			TagClass * tt = Find_Or_Make(tp);
 			HouseClass * house = HouseClass::FindByCountryIndex(tt->Class->FirstTrigger->House->House);
 			if (house != NULL) {
@@ -1514,7 +1514,7 @@ void Do_Restart(void)
 	Stop_Ingame_Movie();
 
 	CDTimerClass<SystemTimerClass> timer;
-	timer = 60;
+	timer = TICKS_PER_SECOND * 4;
 	Theme.Stop(true);
 
 	Audio_Stop_Events();
@@ -1559,7 +1559,7 @@ void Do_Abort(void)
 	VoxClass::Play("EVA_BattleControlTerminated", 2, -1);
 	AudioLevelWaitFade(&AudioGroupAttribs1->VolumeLevel);
 
-	int timeout = TickCount + 300;
+	int timeout = TickCount + (TICKS_PER_SECOND * 20);
 
 	while (Is_Speaking() && timeout > TickCount) {
 		Call_Back();
@@ -2245,7 +2245,7 @@ void Assign_Houses(void)
 			}
 
 			int difficulty = Session.Options.AISlots.Difficulties[slot];
-			if (Session.Players.Count() > 1 && Rule->IsCompEasyBonus && difficulty > 0) {
+			if (Session.Players.Count() > 1 && Rule->IsCompEasyBonus && difficulty > DIFF_EASY) {
 				difficulty--;
 			}
 			housep->Assign_Handicap((DiffType)difficulty);
@@ -2355,7 +2355,7 @@ void Create_Units(bool official)
 	}
 
 	int numtaken = 0;
-	for (int house = 0; house < Houses.Count(); house++) {
+	for (int house = HOUSE_FIRST; house < Houses.Count(); house++) {
 		HouseClass * hptr = Houses[house];
 
 		if (hptr->Class->IsMultiplayPassive) continue;
@@ -3008,14 +3008,14 @@ bool ScenarioClass::Read_INI(CCINIClass & ini)
 	NormalLighting.RedTint = (int)(100.0 * ini.Get_Float(LIGHTING, "Red", NormalLighting.RedTint / 100.0) + 0.01);
 	NormalLighting.GreenTint = (int)(100.0 * ini.Get_Float(LIGHTING, "Green", NormalLighting.GreenTint / 100.0) + 0.01);
 	NormalLighting.BlueTint = (int)(100.0 * ini.Get_Float(LIGHTING, "Blue", NormalLighting.BlueTint / 100.0) + 0.01);
-	NormalLighting.GroundLight = (int)(1000.0 * ini.Get_Float(LIGHTING, "Ground", NormalLighting.GroundLight / 1000.0f) + 0.01);
-	NormalLighting.LevelLight = (int)(1000.0 * ini.Get_Float(LIGHTING, "Level", NormalLighting.LevelLight / 1000.0f) + 0.01);
+	NormalLighting.GroundLight = (int)(NORMAL_LIGHT * ini.Get_Float(LIGHTING, "Ground", NormalLighting.GroundLight / 1000.0f) + 0.01);
+	NormalLighting.LevelLight = (int)(NORMAL_LIGHT * ini.Get_Float(LIGHTING, "Level", NormalLighting.LevelLight / 1000.0f) + 0.01);
 	IonAmbientLight = (int)(100.0 * ini.Get_Float(LIGHTING, "IonAmbient", IonAmbientLight / 100.0) + 0.01);
 	IonLighting.RedTint = (int)(100.0 * ini.Get_Float(LIGHTING, "IonRed", IonLighting.RedTint / 100.0) + 0.01);
 	IonLighting.GreenTint = (int)(100.0 * ini.Get_Float(LIGHTING, "IonGreen", IonLighting.GreenTint / 100.0) + 0.01);
 	IonLighting.BlueTint = (int)(100.0 * ini.Get_Float(LIGHTING, "IonBlue", IonLighting.BlueTint / 100.0) + 0.01);
-	IonLighting.GroundLight = (int)(1000.0 * ini.Get_Float(LIGHTING, "IonGround", IonLighting.GroundLight / 1000.0f) + 0.01);
-	IonLighting.LevelLight = (int)(1000.0 * ini.Get_Float(LIGHTING, "IonLevel", IonLighting.LevelLight / 1000.0f) + 0.01);
+	IonLighting.GroundLight = (int)(NORMAL_LIGHT * ini.Get_Float(LIGHTING, "IonGround", IonLighting.GroundLight / 1000.0f) + 0.01);
+	IonLighting.LevelLight = (int)(NORMAL_LIGHT * ini.Get_Float(LIGHTING, "IonLevel", IonLighting.LevelLight / 1000.0f) + 0.01);
 	NukeAmbientChangeRate = (int)ini.Get_Float(LIGHTING, "NukeAmbientChangeRate", NukeAmbientChangeRate);
 	DominatorAmbient = (int)(100.0 * ini.Get_Float(LIGHTING, "DominatorAmbient", DominatorAmbient / 100.0) + 0.01);
 	DominatorLighting.RedTint = (int)(100.0 * ini.Get_Float(LIGHTING, "DominatorRed", DominatorLighting.RedTint / 100.0) + 0.01);
@@ -3190,13 +3190,13 @@ bool ScenarioClass::Write_INI(CCINIClass & ini, bool mplayer) const
 	ini.Put_Float(LIGHTING, "Red", ((double)NormalLighting.RedTint) / 100.0);
 	ini.Put_Float(LIGHTING, "Green", ((double)NormalLighting.GreenTint) / 100.0);
 	ini.Put_Float(LIGHTING, "Blue", ((double)NormalLighting.BlueTint) / 100.0);
-	ini.Put_Float(LIGHTING, "Ground", ((double)NormalLighting.GroundLight) / 1000.0);
-	ini.Put_Float(LIGHTING, "Level", ((double)NormalLighting.LevelLight) / 1000.0);
+	ini.Put_Float(LIGHTING, "Ground", ((double)NormalLighting.GroundLight) / NORMAL_LIGHT);
+	ini.Put_Float(LIGHTING, "Level", ((double)NormalLighting.LevelLight) / NORMAL_LIGHT);
 	ini.Put_Float(LIGHTING, "IonAmbient", ((double)IonAmbientLight) / 100.0);
 	ini.Put_Float(LIGHTING, "IonRed", ((double)IonLighting.RedTint) / 100.0);
 	ini.Put_Float(LIGHTING, "IonGreen", ((double)IonLighting.GreenTint) / 100.0);
 	ini.Put_Float(LIGHTING, "IonBlue", ((double)IonLighting.BlueTint) / 100.0);
-	ini.Put_Float(LIGHTING, "IonGround", ((double)IonLighting.GroundLight) / 1000.0);
+	ini.Put_Float(LIGHTING, "IonGround", ((double)IonLighting.GroundLight) / NORMAL_LIGHT);
 	ini.Put_Float(LIGHTING, "IonLevel", ((double)IonLighting.LevelLight) / 1000.0);
 	ini.Put_Float(LIGHTING, "DominatorAmbient", ((double)DominatorAmbient) / 100.0);
 	ini.Put_Float(LIGHTING, "DominatorRed", ((double)DominatorLighting.RedTint) / 100.0);

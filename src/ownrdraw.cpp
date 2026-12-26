@@ -133,7 +133,8 @@ namespace OwnerDraw {
 			struct {
 				int reservedE8[3];
 				HWND dropdown;
-				int reservedF8[6];
+				int curSel;
+				int reservedFC[5];
 				int itemColors[50];
 			} ComboBox;
 
@@ -8421,12 +8422,12 @@ LRESULT CALLBACK OwnerDraw::ComboBoxHandler(HWND window, UINT message, WPARAM wp
 	}
 
 	case CB_GETCURSEL:
-		result = data->ComboBox.reservedF8[0];
+		result = data->ComboBox.curSel;
 		pass_on = false;
 		break;
 
 	case CB_SETCURSEL: {
-		data->ComboBox.reservedF8[0] = wparam;
+		data->ComboBox.curSel = wparam;
 		if (wparam != CB_ERR) {
 			OwnerDraw::WinNode *item = (OwnerDraw::WinNode *)CallWindowProc(proc, window, CB_GETITEMDATA, wparam, 0);
 			if (item != (OwnerDraw::WinNode *)CB_ERR && item != NULL) {
@@ -8559,8 +8560,8 @@ LRESULT CALLBACK OwnerDraw::ComboBoxHandler(HWND window, UINT message, WPARAM wp
 	case WM_DELETEITEM: {
 		DELETEITEMSTRUCT *item = (DELETEITEMSTRUCT *)lparam;
 		data->Remove_Node((OwnerDraw::WinNode *)item->itemData);
-		if (data->ComboBox.reservedF8[0] == (int)item->itemID) {
-			data->ComboBox.reservedF8[0] = -1;
+		if (data->ComboBox.curSel == (int)item->itemID) {
+			data->ComboBox.curSel = -1;
 		}
 		break;
 	}
@@ -8786,7 +8787,7 @@ LRESULT CALLBACK OwnerDraw::ComboBoxHandler(HWND window, UINT message, WPARAM wp
 			SendMessage(window, CB_SETITEMHEIGHT, 0, Line_Height(data->Font) + 6);
 			data->itemHeightSet = 1;
 		}
-		data->ComboBox.reservedF8[0] = -1;
+		data->ComboBox.curSel = -1;
 		for (int i = 0; i < ARRAY_SIZE(data->ComboBox.itemColors); i++) {
 			data->ComboBox.itemColors[i] = -1;
 		}

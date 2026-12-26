@@ -184,7 +184,7 @@ static inline int Game_Mode_ID(MultiplayerGameMode const & mode)
 void __fastcall Fill_Game_Mode_Combo(HWND combo, int id)
 {
 	Clear_ComboBox(combo);
-	bool listed = Session.Type == 5;
+	bool listed = Session.Type == GAME_SKIRMISH;
 	for (int i = 0; i < Game_Mode_Count(); i++) {
 		MultiplayerGameMode *mode = Game_Modes()[i];
 		if (!listed || mode->AreAIPlayersAllowed()) {
@@ -203,7 +203,7 @@ extern int LobbyObserverSlot;
 void __fastcall Fill_Game_Mode_List(HWND list, int id)
 {
 	SendMessage(list, LB_RESETCONTENT, 0, 0);
-	bool listed = Session.Type == 5;
+	bool listed = Session.Type == GAME_SKIRMISH;
 	for (int i = 0; i < Game_Mode_Count(); i++) {
 		MultiplayerGameMode *mode = Game_Modes()[i];
 		if (!mode->wolTourney && Session.Type == GAME_INTERNET && Is_Current_Channel_Tournament())

@@ -424,7 +424,7 @@ void Init_Campaigns(void)
 	HANDLE handle = FindFirstFile("BATTLEMD*.INI", &fd);
 
 	while (handle != INVALID_HANDLE_VALUE) {
-		if ((fd.dwFileAttributes & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM | FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_TEMPORARY)) == 0) {
+		if ((fd.dwFileAttributes & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM | FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_TEMPORARY)) == false) {
 			const char * name = &fd.cAlternateFileName[0];
 			if (strlen(name) == 0) {
 				name = &fd.cFileName[0];
@@ -522,7 +522,7 @@ bool Init_Rules(void)
 	if (Rules.Count() == 1) {
 		RuleINI = Rules[0];
 	} else {
-		int rules_choice = DialogBoxParam(ProgramInstance, MAKEINTRESOURCE(147), MainWindow, (DLGPROC)Rules_Choice_Dialog_Proc, (LPARAM)&Rules);
+		int rules_choice = DialogBoxParam(ProgramInstance, MAKEINTRESOURCE(IDD_RULES_CHOICE), MainWindow, (DLGPROC)Rules_Choice_Dialog_Proc, (LPARAM)&Rules);
 		if (rules_choice == -1) {
 			rules_choice = 0;
 		}
@@ -1016,7 +1016,7 @@ restart:
 			}
 
 			if (selection == 0x12 && !Debug_ForceScenario) {
-				selection = Main_Menu(3600);
+				selection = Main_Menu(ATTRACT_MODE_TIMEOUT);
 			}
 
 			if (Debug_ForceScenario) {
@@ -2550,7 +2550,7 @@ BOOL CALLBACK Version_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPAR
 			sprintf(buffer, "Release Build: %s by %s - %s", Build_Number_String(build_number, sizeof(build_number)), Build_By_String(build_by, sizeof(build_by)), build_date);
 			SendMessage(handle, OD_ADDSTRING, 0, (LPARAM)buffer);
 
-			cpu_type = 5;
+			cpu_type = PROC_PENTIUM_PRO;
 			mmx = false;
 			SendMessage(handle, OD_ADDSTRING, 0, (LPARAM)CPUInfo);
 			SendMessage(handle, OD_ADDSTRING, 0, (LPARAM)RAMInfo);
@@ -2663,7 +2663,7 @@ int Main_Menu(unsigned int timeout)
 
 			if (Keyboard->Check()) {
 				int input = Keyboard->Get();
-				if ((input & 0x800) == 0) {
+				if ((input & KN_RLSE_BIT) == 0) {
 					if (Cheat_Key_Process((char)input) == true) {
 						VocClass::PlayGlobal(Rule->OptionsChanged, 1.0f, 0x2000);
 						Title_Screen_Restore(true);
@@ -3610,7 +3610,7 @@ class BeaconPlacementCommandClass : public CommandClass
 		}
 		virtual void Execute(int key) const
 		{
-			if (Session.Type != GAME_NORMAL && Session.Type != 5) {
+			if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH) {
 				Command_Beacon();
 			}
 		}
@@ -4113,7 +4113,7 @@ class PageUserCommandClass : public CommandClass
 		}
 		virtual void Execute(int key) const
 		{
-			if (Session.Type == 4) {
+			if (Session.Type == GAME_INTERNET) {
 				Queue_PageUser();
 			}
 		}
@@ -4687,14 +4687,14 @@ void __fastcall Init_Theater(TheaterType theater)
 
 		unsigned char * ptr = (unsigned char *)FileSystem::LoadFile(n.fullname, false);
 		if (ptr != NULL) {
-			for (int color = 0; color < 256; color++) {
+			for (int color = 0; color < PaletteClass::COLOR_COUNT; color++) {
 				unsigned char r = (unsigned char)((*ptr++)<<2);
 				unsigned char g = (unsigned char)((*ptr++)<<2);
 				unsigned char b = (unsigned char)((*ptr++)<<2);
 				GamePalette[color] = RGBClass(r, g, b);
 			}
 		} else {
-			for (int color = 0; color < 256; color++) {
+			for (int color = 0; color < PaletteClass::COLOR_COUNT; color++) {
 				GamePalette[color] = RGBClass(color, 255 - color, ((color << 2) & 0xff));
 			}
 		}

@@ -304,14 +304,14 @@ void ScoreClass::Presentation()
 		file.Read(hallfame, sizeof(hallfame));
 		file.Close();
 	}
-	if (hallfame[8].score >= total) {
-		hallfame[8].score = 0;
+	if (hallfame[NUMFAMENAMES-1].score >= total) {
+		hallfame[NUMFAMENAMES-1].score = 0;
 	}
 	for (index = 0; index < NUMFAMENAMES; index++) {
 		// Compares with the wipe index (10), not the hall-of-fame index.
 		if (total > hallfame[i].score) {
 			if (index < 8) {
-				for (i = 8; i > index; i--) {
+				for (i = (NUMFAMENAMES-1); i > index; i--) {
 					hallfame[i] = hallfame[i - 1];
 				}
 			}
@@ -322,16 +322,16 @@ void ScoreClass::Presentation()
 			break;
 		}
 	}
-	char maststr[9 * 32];
+	char maststr[NUMFAMENAMES * 32];
 	for (i = 0; i < NUMFAMENAMES; i++) {
-		PRINT(hallfame[i].name, XPos + 7, YPos + 242 + i * 16, FullFont);
+		PRINT(hallfame[i].name, XPos + HALLFAME_X - 4, YPos + HALLFAME_Y + i * 16, FullFont);
 		if (hallfame[i].score) {
 			char *scorestr = maststr + i * 32;
 			sprintf(scorestr, "%d%%", hallfame[i].score);
-			PRINT(scorestr, XPos + 109, YPos + 242 + i * 16, FullFont);
+			PRINT(scorestr, XPos + HALLFAME_X + 98, YPos + HALLFAME_Y + i * 16, FullFont);
 			char *levelstr = scorestr + 16;
 			sprintf(levelstr, "%02d", hallfame[i].level);
-			PRINT(levelstr, XPos + 151, YPos + 242 + i * 16, FullFont);
+			PRINT(levelstr, XPos + HALLFAME_X + 140, YPos + HALLFAME_Y + i * 16, FullFont);
 			while (!Score_Object_Not_Present(obj)) {
 				Call_Back_Delay(1);
 			}
@@ -343,9 +343,9 @@ void ScoreClass::Presentation()
 	}
 	Keyboard->Clear();
 	MouseCursor->Show_Mouse();
-	if (index < 9) {
+	if (index < NUMFAMENAMES) {
 		Input_Name(hallfame[index].name,
-			XPos + 7, YPos + 242 + index * 16);
+			XPos + HALLFAME_X - 4, YPos + HALLFAME_Y + index * 16);
 	} else {
 		wchar_t const *click_str = FETCH("TXT_CLICK_CONTINUE", 749);
 		x = XPos + (640 - FullFont->String_Width(click_str)) / 2;
@@ -372,21 +372,21 @@ void ScoreClass::Presentation()
 		}
 	}
 	ScoreObjs.Clear();
-	if (Drawer != 0) {
+	if (Drawer != NULL) {
 		delete Drawer;
-		Drawer = 0;
+		Drawer = NULL;
 	}
-	if (FullFont != 0) {
+	if (FullFont != NULL) {
 		delete FullFont;
-		FullFont = 0;
+		FullFont = NULL;
 	}
-	if (BigFont != 0) {
+	if (BigFont != NULL) {
 		delete BigFont;
-		BigFont = 0;
+		BigFont = NULL;
 	}
-	if (SurfacePtr != 0) {
+	if (SurfacePtr != NULL) {
 		delete SurfacePtr;
-		SurfacePtr = 0;
+		SurfacePtr = NULL;
 	}
 	delete drawer;
 	HiddenSurface->Fill(0);

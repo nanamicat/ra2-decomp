@@ -1640,7 +1640,7 @@ void BuildingClass::AI(void)
 					for (int x = -2; x < 3; x++) {
 						IsometricTileType tile = Map[Get_Cell() + Cell(x, y)].ITType;
 						int overlay = Map[Get_Cell() + Cell(x, y)].Overlay;
-						if ((tile >= IsometricTileTypeClass::TrainBridgeSet && tile < IsometricTileTypeClass::TrainBridgeSet + 16) || (overlay >= 0x4a && overlay <= 0x65)) {
+						if ((tile >= IsometricTileTypeClass::TrainBridgeSet && tile < IsometricTileTypeClass::TrainBridgeSet + 16) || (overlay >= OVERLAY_LOWBRIDGE_01 && overlay <= OVERLAY_LOWBRIDGE_28)) {
 							wood = true;
 						}
 					}
@@ -1888,9 +1888,9 @@ bool BuildingClass::Unlimbo(Coord const & coord, Dir256 dir)
 			Map.Flag_To_Redraw();
 		}
 
-		if (Class->NaturalParticleSystem != NULL && ParticleSystems[2] == NULL) {
+		if (Class->NaturalParticleSystem != NULL && ParticleSystems[ATTACHED_PARTICLE_NATURAL] == NULL) {
 			Coord sysloc = Class->NaturalParticleLocation;
-			ParticleSystems[2] = new ParticleSystemClass(Class->NaturalParticleSystem, PositionCoord + sysloc, &Map[Get_Coord()], NULL, COORD_NONE, NULL);
+			ParticleSystems[ATTACHED_PARTICLE_NATURAL] = new ParticleSystemClass(Class->NaturalParticleSystem, PositionCoord + sysloc, &Map[Get_Coord()], NULL, COORD_NONE, NULL);
 		}
 
 		if (Class == Rule->WallTower) {
@@ -4200,13 +4200,14 @@ int BuildingClass::Do_MISSION_GUARD(void)
 			return(100);
 		}
 
+		enum { INITIAL_ENTRY, IDLE };
 		switch (Status) {
-			case 0:
+			case INITIAL_ENTRY:
 				Begin_Mode(BSTATE_IDLE);
-				Status = 1;
+				Status = IDLE;
 				break;
 
-			case 1:
+			case IDLE:
 				if (Class->IsCanUnitRepair || Class->IsCanUnitReload || Class->Bunker) {
 					for (int index = 0; index < RadioLinks.Length(); index++) {
 						TechnoClass * contact = Radio_Link(index);
@@ -4249,8 +4250,9 @@ int BuildingClass::Do_MISSION_GUARD_AREA(void)
 // FUNCTION: GAMEMD 0x00449A50
 int BuildingClass::Do_MISSION_CONSTRUCTION(void)
 {
+	enum { INITIAL, DURING };
 	switch (Status) {
-		case 0:
+		case INITIAL:
 			Begin_Mode(BSTATE_CONSTRUCTION);
 			Transmit_Message(RADIO_BUILDING);
 			{
@@ -4263,10 +4265,10 @@ int BuildingClass::Do_MISSION_CONSTRUCTION(void)
 				}
 			}
 			IsToDisplay = true;
-			Status = 1;
+			Status = DURING;
 			break;
 
-		case 1:
+		case DURING:
 			IsToDisplay = true;
 			Voc_Update_At(PositionCoord, &Audio7);
 			if (IsReadyToCommence) {
@@ -4781,14 +4783,15 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 	}
 
 	if (Class->IsConstructionYard) {
+		enum { INITIAL, IDLE, DURING };
 		switch (Status) {
-			case 0:
+			case INITIAL:
 				Begin_Mode(BSTATE_ACTIVE);
 				PlayNthAnim(BANIM_PRE_PRODUCTION, HealthRatio <= Rule->ConditionYellow, false);
-				Status = 2;
+				Status = DURING;
 				break;
 
-			case 2:
+			case DURING:
 				if (!HasAnyLink()) {
 					QueueMission(MISSION_GUARD, false);
 					End_Anim(BANIM_PRE_PRODUCTION);
@@ -4802,9 +4805,10 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 	}
 
 	if (Class->IsHospital) {
+		enum { INITIAL, IDLE, DURING };
 		switch (Status) {
-			case 0:
-				Status = 2;
+			case INITIAL:
+				Status = DURING;
 				IsReadyToCommence = false;
 				BuildingStage.Set_Stage(0);
 				BuildingStage.Set_Rate(1);
@@ -4814,7 +4818,7 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 				}
 				break;
 
-			case 2:
+			case DURING:
 				BuildingStage.Graphic_Logic();
 				if (BuildingStage.Fetch_Stage() >= (Rule->IRepairRate * TICKS_PER_MINUTE)) {
 					IsReadyToCommence = false;
@@ -4850,9 +4854,10 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 	}
 
 	if (Class->IsArmory) {
+		enum { INITIAL, IDLE, DURING };
 		switch (Status) {
-			case 0:
-				Status = 2;
+			case INITIAL:
+				Status = DURING;
 				IsReadyToCommence = false;
 				BuildingStage.Set_Stage(0);
 				BuildingStage.Set_Rate(1);
@@ -4860,7 +4865,7 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 				Ammo = MAX(Ammo, 0);
 				break;
 
-			case 2:
+			case DURING:
 				BuildingStage.Graphic_Logic();
 				if (BuildingStage.Fetch_Stage() >= (Rule->IRepairRate * TICKS_PER_MINUTE)) {
 					FootClass * contact = (FootClass *)Radio_Link(0);
@@ -4881,8 +4886,9 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 	}
 
 	if (Class->IsCanUnitRepair) {
+		enum { INITIAL, IDLE, DURING };
 		switch (Status) {
-			case 0:
+			case INITIAL:
 				{
 					if (!HasAnyLink()) {
 						End_Anim(BANIM_PRODUCTION);
@@ -4905,7 +4911,7 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 						distance = 200;
 					}
 					if (Transmit_Message(RADIO_NEED_TO_MOVE) == RADIO_ROGER && DistanceToDockingCoord(Radio_Link(0)) < distance) {
-						Status = 1;
+						Status = IDLE;
 						return(TICKS_PER_SECOND/4);
 					}
 					if (!House->IonSensitivesShouldBeOffline()) {
@@ -4914,7 +4920,7 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 					break;
 				}
 
-			case 1:
+			case IDLE:
 				{
 					if (!HasAnyLink()) {
 						if (Anim_Active(BANIM_PRODUCTION) || Anim_Active(BANIM_SPECIAL_TWO)) {
@@ -4984,11 +4990,11 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 						} else {
 							if (client->IsUseless && !client->House->Is_Human_Player()) {
 								client->Sell_Back(1);
-								Status = 0;
+								Status = INITIAL;
 								IsReadyToCommence = true;
 							} else {
 								if (IsOwnedByPlayer) VoxClass::Play("EVA_Repairing");
-								Status = 2;
+								Status = DURING;
 								PlayNthAnim(BANIM_SPECIAL_ONE, HealthRatio <= Rule->ConditionYellow, false);
 								End_Anim(BANIM_ACTIVE_ONE);
 								End_Anim(BANIM_IDLE);
@@ -5003,13 +5009,13 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 				}
 				break;
 
-			case 2:
+			case DURING:
 				if (!HasAnyLink()) {
 					End_Anim(BANIM_PRODUCTION);
 					End_Anim(BANIM_SPECIAL_TWO);
 					PlayNthAnim(BANIM_SPECIAL_THREE, HealthRatio <= Rule->ConditionYellow, false);
 					PlayNthAnim(BANIM_ACTIVE_ONE, HealthRatio <= Rule->ConditionYellow, false);
-					Status = 1;
+					Status = IDLE;
 					return(1);
 				}
 
@@ -5034,7 +5040,7 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 							End_Anim(BANIM_SPECIAL_TWO);
 							PlayNthAnim(BANIM_SPECIAL_THREE, HealthRatio <= Rule->ConditionYellow, false);
 							PlayNthAnim(BANIM_ACTIVE_ONE, HealthRatio <= Rule->ConditionYellow, false);
-							Status = 1;
+							Status = IDLE;
 							break;
 
 						case RADIO_ALL_DONE:
@@ -5049,7 +5055,7 @@ int BuildingClass::Do_MISSION_REPAIR(void)
 								End_Anim(BANIM_SPECIAL_TWO);
 								PlayNthAnim(BANIM_SPECIAL_THREE, HealthRatio <= Rule->ConditionYellow, false);
 								PlayNthAnim(BANIM_ACTIVE_ONE, HealthRatio <= Rule->ConditionYellow, false);
-								Status = 1;
+								Status = IDLE;
 
 								FootClass * foot = As_Foot(Contact_With_Whom());
 								if (foot->ArchiveTarget != NULL && !foot->House->Is_Human_Player()) {
@@ -7951,9 +7957,9 @@ void BuildingClass::Cloaking_AI(bool fast)
 			Set_Anim_Translucency(TranslucencyLevel);
 			if (TranslucencyLevel == 15) {
 				Cloak = CLOAKED;
-				if (ParticleSystems[2] != NULL) {
-					delete ParticleSystems[2];
-					ParticleSystems[2] = NULL;
+				if (ParticleSystems[ATTACHED_PARTICLE_NATURAL] != NULL) {
+					delete ParticleSystems[ATTACHED_PARTICLE_NATURAL];
+					ParticleSystems[ATTACHED_PARTICLE_NATURAL] = NULL;
 				}
 			}
 		}
@@ -7969,9 +7975,9 @@ void BuildingClass::Cloaking_AI(bool fast)
 			Set_Anim_Translucency(TranslucencyLevel);
 			if (TranslucencyLevel == 0) {
 				Cloak = UNCLOAKED;
-				if (ParticleSystems[2] == NULL && Class->NaturalParticleLocation != COORD_NONE) {
+				if (ParticleSystems[ATTACHED_PARTICLE_NATURAL] == NULL && Class->NaturalParticleLocation != COORD_NONE) {
 					Coord coord = Coord(Class->NaturalParticleLocation);
-					ParticleSystems[2] = new ParticleSystemClass(Class->NaturalParticleSystem, PositionCoord + coord, &Map[Get_Coord()], NULL, COORD_NONE, NULL);
+					ParticleSystems[ATTACHED_PARTICLE_NATURAL] = new ParticleSystemClass(Class->NaturalParticleSystem, PositionCoord + coord, &Map[Get_Coord()], NULL, COORD_NONE, NULL);
 				}
 			}
 		}

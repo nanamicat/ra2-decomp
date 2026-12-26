@@ -468,7 +468,7 @@ bool Main_Loop(void)
 		}
 	}
 
-	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH && Session.CommProtocol == 2) {
+	if (Session.Type != GAME_NORMAL && Session.Type != GAME_SKIRMISH && Session.CommProtocol == COMM_PROTOCOL_MULTI_E_COMP) {
 		if (Session.Play) {
 			FrameTimer = 0;
 		} else {
@@ -529,7 +529,7 @@ bool Main_Loop(void)
 	}
 
 	if (!Session.Play) {
-		if (SpecialDialog == 0 && GameInFocus) {
+		if (SpecialDialog == SDLG_NONE && GameInFocus) {
 			Map.Input(input, x, y);
 			Keyboard_Process(input);
 			if (Session.EnableMultiplayerDebug) {
@@ -549,7 +549,7 @@ bool Main_Loop(void)
 		Do_Record_Playback();
 	}
 
-	DisplayClass::Layer[2].Sort();
+	DisplayClass::Layer[LAYER_GROUND].Sort();
 
 	if (Session.Type == GAME_NORMAL && !ScenarioClass::WasGameSaved) {
 		wchar_t description[56];
@@ -1063,19 +1063,19 @@ void Multiplayer_Debug_Print(bool)
 		surface->Fill_Rect(Rect(0, 300, 639, 230), 0);
 
 		swprintf(buffer, L"Frame : %d", Frame);
-		Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(0, 302), Fetch_Scheme_By_Name("Grey"), 0, TextPrintType(0x19));
+		Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(0, 302), Fetch_Scheme_By_Name("Grey"), 0, TextPrintType(TPF_EFNT | TPF_NOSHADOW));
 
 		swprintf(buffer, L"FPS : %d", FPSCounter::CurrentFrameRate);
-		Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(0, 312), Fetch_Scheme_By_Name("Grey"), 0, TextPrintType(0x19));
+		Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(0, 312), Fetch_Scheme_By_Name("Grey"), 0, TextPrintType(TPF_EFNT | TPF_NOSHADOW));
 
 		swprintf(buffer, L"MaxAhead : %d", Session.MaxAhead);
-		Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(0, 322), Fetch_Scheme_By_Name("Grey"), 0, TextPrintType(0x19));
+		Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(0, 322), Fetch_Scheme_By_Name("Grey"), 0, TextPrintType(TPF_EFNT | TPF_NOSHADOW));
 
 		swprintf(buffer, L"Resp Time : %d ms", (int)(Ipx.Response_Time() * 1000) / TIMER_SECOND);
-		Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(0, 332), Fetch_Scheme_By_Name("Grey"), 0, TextPrintType(0x19));
+		Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(0, 332), Fetch_Scheme_By_Name("Grey"), 0, TextPrintType(TPF_EFNT | TPF_NOSHADOW));
 
 		swprintf(buffer, L"Req fps : %d", Session.DesiredFrameRate);
-		Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(0, 342), Fetch_Scheme_By_Name("Grey"), 0, TextPrintType(0x19));
+		Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(0, 342), Fetch_Scheme_By_Name("Grey"), 0, TextPrintType(TPF_EFNT | TPF_NOSHADOW));
 
 		swprintf(buffer, L"Process : %d", Session.Players[0]->Player.ProcessTime);
 		Fancy_Text_Print_Wide(buffer, surface, &surface->Get_Rect(), &Point2D(0, 352), Fetch_Scheme_By_Name("Grey"), 0, TextPrintType(0x19));

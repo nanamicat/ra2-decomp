@@ -125,7 +125,7 @@ void STDMETHODCALLTYPE WalkLocomotionClass::Move_To(CoordStruct to)
 		DestinationCoord = to;
 		if ((Coord &)to != COORD_NONE) {
 			if (Map[(Coord)to].IsUnderBridge) {
-				DestinationCoord.Z += Tactical::Pixel_To_Z_Lepton(60);
+				DestinationCoord.Z += Tactical::Pixel_To_Z_Lepton(4 * ISO_TILE_PIXEL_H / 2);
 			}
 			IsMoving = true;
 		} else {

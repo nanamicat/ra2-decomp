@@ -169,7 +169,7 @@ int PowerClass::Update_Delay(void)
 // FUNCTION: GAMEMD 0x0063F940
 int PowerClass::Max_Power_Height(void)
 {
-	return((SidebarCameoAreaHeight + 3) / 3);
+	return((SidebarCameoAreaHeight + 3) / POWER_PIP_HEIGHT);
 }
 
 // FUNCTION: GAMEMD 0x0063F960

@@ -112,7 +112,7 @@ void BombClass::Detonate(void)
 					for (int x = -2; x < 3; x++) {
 						IsometricTileType tile = Map[Cell(x, y) + Target->Get_Cell()].ITType;
 						OverlayType overlay = Map[Cell(x, y) + Target->Get_Cell()].Overlay;
-						if ((tile >= IsometricTileTypeClass::TrainBridgeSet && tile < IsometricTileTypeClass::TrainBridgeSet + 16) || (overlay >= 0x4A && overlay <= 0x65)) {
+						if ((tile >= IsometricTileTypeClass::TrainBridgeSet && tile < IsometricTileTypeClass::TrainBridgeSet + 16) || (overlay >= OVERLAY_LOWBRIDGE_01 && overlay <= OVERLAY_LOWBRIDGE_28)) {
 							found = true;
 						}
 					}

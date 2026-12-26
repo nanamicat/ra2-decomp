@@ -635,7 +635,7 @@ int BuildingTypeClass::Height(bool bib) const
 // FUNCTION: GAMEMD 0x0045ECE0
 int BuildingTypeClass::Max_Pips(void) const
 {
-	int maxpips = (Width() * 60) / 8;
+	int maxpips = (Width() * ISO_TILE_PIXEL_W) / 8;
 
 	switch (PipScale) {
 		case PIPSCALE_TIBERIUM:
@@ -1474,8 +1474,8 @@ void BuildingTypeClass::Compute_CRC(CRCEngine & crc) const
 	crc(OccupyHeight);
 	crc(MidPoint);
 	crc(DoorStages);
-	crc(&Anims, 72);
-	crc(&AnimData, 1428);
+	crc(&Anims, sizeof(Anims));
+	crc(&AnimData, sizeof(AnimData));
 	crc(Upgrades);
 	crc(SpecialZOverlayZAdjust);
 	crc(IsHoverPad);

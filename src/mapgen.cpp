@@ -3717,19 +3717,19 @@ void MapSeedClass::Fixup_WDT_Settings(void)
 
 		switch (territory->Time) {
 			case 2:
-				Time = 0;
+				Time = TIME_OF_DAY_MORNING;
 				break;
 			case 0:
-				Time = 1;
+				Time = TIME_OF_DAY_AFTERNOON;
 				break;
 			case 1:
-				Time = 2;
+				Time = TIME_OF_DAY_DUSK;
 				break;
 			case 3:
-				Time = 3;
+				Time = TIME_OF_DAY_NIGHT;
 				break;
 			default:
-				Time = 1;
+				Time = TIME_OF_DAY_AFTERNOON;
 				break;
 		}
 
@@ -3760,10 +3760,10 @@ void MapSeedClass::Fixup_Settings(void)
 	} else if (MapType < 0) {
 		MapType = 0;
 	}
-	if (Time >= 4) {
-		Time = 3;
-	} else if (Time < 0) {
-		Time = 0;
+	if (Time >= TIME_OF_DAY_COUNT) {
+		Time = TIME_OF_DAY_COUNT - 1;
+	} else if (Time < TIME_OF_DAY_FIRST) {
+		Time = TIME_OF_DAY_FIRST;
 	}
 	if (Hills > 100) {
 		Hills = 100;
@@ -3775,8 +3775,8 @@ void MapSeedClass::Fixup_Settings(void)
 	} else if (WaterAmount < 0) {
 		WaterAmount = 0;
 	}
-	if (NumPlayers > 8) {
-		NumPlayers = 8;
+	if (NumPlayers > MAX_PLAYERS) {
+		NumPlayers = MAX_PLAYERS;
 	} else if (NumPlayers < 2) {
 		NumPlayers = 2;
 	}
@@ -3856,8 +3856,8 @@ bool MapSeedClass::Save_File(const char * file_name, const wchar_t * descr)
 		ini.Put_Int("RandomMap", "NumPlayers", NumPlayers, 0);
 		ini.Put_Int("RandomMap", "Seed", Seed, 0);
 		ini.Put_Int("RandomMap", "MapType", MapType, 0);
-		ini.Put_Int("RandomMap", "Theater", Biome, 0);
-		ini.Put_Int("RandomMap", "Time", Time, 0);
+		ini.Put_Int("RandomMap", "Theater", Biome, BIOME_FIRST);
+		ini.Put_Int("RandomMap", "Time", Time, TIME_OF_DAY_FIRST);
 		ini.Put_Int("RandomMap", "RegionSize", Cliffs, 0);
 		ini.Put_Int("RandomMap", "Ruggedness", Hills, 0);
 		ini.Put_Int("RandomMap", "Accessibility", Accessibility, 0);
@@ -4905,7 +4905,7 @@ void MapGeneratorClass::Seed_Land_Type2(void)
 		double half_height = (double)bounds.Height * 0.5;
 		double inverse_y = 1.0 / (half_height * half_height);
 
-		while (current < target && tries < 100) {
+		while (current < target && tries < RMGLandType2MaximumTries) {
 			int size = (int)((target - current) * (double)total);
 			size = MIN(size, maximum);
 			current = (double)(placed += Spread_Land(size, bounds, seed, true, Cell(origin.X, origin.Y), 0.75, true)) / (double)total;
@@ -5225,7 +5225,7 @@ bool MapGeneratorClass::Green_Region_Tiles(int region_id)
 	CellClass * cptr = Map.Iterate();
 	while (cptr != NULL) {
 		if (MapRegionClass::CellData::Get_Region(cptr->CellID) == region_id) {
-			if (cptr->ITType == ISOTILE_CLEAR || cptr->ITType == 0xFFFF) {
+			if (cptr->ITType == ISOTILE_CLEAR || cptr->ITType == ISOTILE_NONE) {
 				cptr->ITType = IsometricTileTypeClass::GreenTile;
 			}
 		}
@@ -5272,18 +5272,18 @@ bool MapGeneratorClass::Seed_Lake(Cell const & origin)
 	int gridSize = MapCellStride * MapCellStride;
 	if (origin == no_origin) {
 		for (int i = 0; i < gridSize; ++i)
-			MapRegionClass::Get_Cell_Data(i).Interior = 0;
+			MapRegionClass::Get_Cell_Data(i).Interior = false;
 		Clear_Region_Border(0, 2, -2);
 		for (i = 0; i < gridSize; ++i) {
 			int storedRegion = MapRegionClass::Get_Cell_Data(i).RegionID;
 			if (storedRegion == 0 || storedRegion == WorkingRegionID)
-				MapRegionClass::Get_Cell_Data(i).Interior = 1;
+				MapRegionClass::Get_Cell_Data(i).Interior = true;
 			else if (storedRegion == -2)
 				MapRegionClass::Get_Cell_Data(i).RegionID = 0;
 		}
 	} else {
 		for (int i = 0; i < gridSize; ++i)
-			MapRegionClass::Get_Cell_Data(i).Interior = 1;
+			MapRegionClass::Get_Cell_Data(i).Interior = true;
 	}
 	int tries = 0;
 	Cell seed;
@@ -5341,7 +5341,7 @@ bool MapGeneratorClass::Seed_Lake(Cell const & origin)
 						++used;
 						heap->Insert(*next++);
 					} else if (data.RegionID != 0 && data.RegionID != WorkingRegionID)
-						success = 0;
+						success = false;
 				}
 			}
 			++processed;
@@ -5360,15 +5360,15 @@ bool MapGeneratorClass::Seed_Lake(Cell const & origin)
 			current->SubTile = 0;
 			data.RegionID = WorkingRegionID;
 		} else
-			success = 0;
+			success = false;
 		remaining = heap->Extract_Min();
 		++processed;
 	}
 	if (success) {
 		if (processed <= 75 || processed <= spreadCount / 4)
-			success = 0;
+			success = false;
 		else {
-			success = 1;
+			success = true;
 			if (origin == no_origin)
 				success = Map.Build_All_Shores(WorkingRegionID, false);
 		}
@@ -5380,7 +5380,7 @@ bool MapGeneratorClass::Seed_Lake(Cell const & origin)
 			Map.Reset_Iterator();
 			for (CellClass * cell = Map.Iterate(); cell; cell = Map.Iterate()) {
 				int index = MapRegionClass::CellData::Get_Region(cell->CellID);
-				if (index == region && (cell->ITType == 0 || cell->ITType == 0xffff))
+				if (index == region && (cell->ITType == ISOTILE_CLEAR || cell->ITType == ISOTILE_NONE))
 					cell->ITType = IsometricTileTypeClass::GreenTile;
 			}
 			success = 1;
@@ -5817,7 +5817,7 @@ bool MapGeneratorClass::Place_Waterfall(int region_id, Cell const & cell1, Cell 
 						Map.Set_Cursor_Pos(base);
 						Map.Pick_Random_Tile_Variant(ISOTILE_CLEAR, ISOTILE_NONE + 1, height, WorkingRegionID, place_ok, false);
 
-						Map.PendingObject = IsometricTileTypes[IsometricTileTypeClass::WaterfallEast + 3];
+						Map.PendingObject = IsometricTileTypes[IsometricTileTypeClass::WaterfallEast + WATERFALL_EAST_COUNT - 1];
 						Map.Set_Cursor_Pos(base - Cell(0, patch.Height + 2));
 						Map.Pick_Random_Tile_Variant(ISOTILE_CLEAR, ISOTILE_NONE + 1, height, WorkingRegionID, place_ok, false);
 
@@ -5867,7 +5867,7 @@ bool MapGeneratorClass::Place_Waterfall(int region_id, Cell const & cell1, Cell 
 						Map.Set_Cursor_Pos(base);
 						Map.Pick_Random_Tile_Variant(ISOTILE_CLEAR, ISOTILE_NONE + 1, height, WorkingRegionID, place_ok, false);
 
-						Map.PendingObject = IsometricTileTypes[IsometricTileTypeClass::WaterfallWest + 3];
+						Map.PendingObject = IsometricTileTypes[IsometricTileTypeClass::WaterfallWest + WATERFALL_WEST_COUNT - 1];
 						Map.Set_Cursor_Pos(base - Cell(0, patch.Height + 2));
 						Map.Pick_Random_Tile_Variant(ISOTILE_CLEAR, ISOTILE_NONE + 1, height, WorkingRegionID, place_ok, false);
 
@@ -5924,7 +5924,7 @@ bool MapGeneratorClass::Place_Waterfall(int region_id, Cell const & cell1, Cell 
 						Map.Set_Cursor_Pos(base);
 						Map.Pick_Random_Tile_Variant(ISOTILE_CLEAR, ISOTILE_NONE + 1, height, WorkingRegionID, place_ok, false);
 
-						Map.PendingObject = IsometricTileTypes[IsometricTileTypeClass::WaterfallSouth + 3];
+						Map.PendingObject = IsometricTileTypes[IsometricTileTypeClass::WaterfallSouth + WATERFALL_SOUTH_COUNT - 1];
 						Map.Set_Cursor_Pos(base + Cell(patch.Width + 2, 0));
 						Map.Pick_Random_Tile_Variant(ISOTILE_CLEAR, ISOTILE_NONE + 1, height, WorkingRegionID, place_ok, false);
 
@@ -5974,7 +5974,7 @@ bool MapGeneratorClass::Place_Waterfall(int region_id, Cell const & cell1, Cell 
 						Map.Set_Cursor_Pos(base);
 						Map.Pick_Random_Tile_Variant(ISOTILE_CLEAR, ISOTILE_NONE + 1, height, WorkingRegionID, place_ok, false);
 
-						Map.PendingObject = IsometricTileTypes[IsometricTileTypeClass::WaterfallNorth + 3];
+						Map.PendingObject = IsometricTileTypes[IsometricTileTypeClass::WaterfallNorth + WATERFALL_NORTH_COUNT - 1];
 						Map.Set_Cursor_Pos(base + Cell(patch.Width + 2, 0));
 						Map.Pick_Random_Tile_Variant(ISOTILE_CLEAR, ISOTILE_NONE + 1, height, WorkingRegionID, place_ok, false);
 
@@ -6765,7 +6765,7 @@ void MapGeneratorClass::Create_Tiberium_Patch(Cell const &cell, int count, int p
 			if (cellptr->Overlay == OVERLAY_NONE) {
 				cellptr->Overlay = OverlayType(Pick_Random_UInt(0, 11) + overlay_base);
 				placed_count++;
-			} else if (cellptr->OverlayData < 11) {
+			} else if (cellptr->OverlayData < OVERLAYDATA_TIBERIUM_MAX) {
 				cellptr->OverlayData++;
 				placed_count++;
 			}
@@ -6778,7 +6778,7 @@ void MapGeneratorClass::Create_Tiberium_Patch(Cell const &cell, int count, int p
 				CellClass *newcellptr = &Map[newcell];
 				if (newcellptr->Is_Tile_Clear()) {
 					if ((newcellptr->Overlay == OVERLAY_NONE && Get_Cell_Data_Spread(newcell) != patch_id)
-							|| (newcellptr->OverlayData < 11 && newcellptr->Tiberium_Type_Here() != TIBERIUM_NONE)) {
+							|| (newcellptr->OverlayData < OVERLAYDATA_TIBERIUM_MAX && newcellptr->Tiberium_Type_Here() != TIBERIUM_NONE)) {
 						newnode->Element = newcell;
 						newnode->Score = Get_Tiberium_Score(spread_origin, newcell);
 						Set_Cell_Data_Spread(newcell, patch_id);
@@ -7749,7 +7749,7 @@ void MapGeneratorClass::Generate_Urban_Units(const DynamicVectorClass<Cell> & ce
 				}
 				Cell unit_cell = cells[Pick_Random_UInt(0, cells.Count() - 1)];
 				if (Map.In_Local_Radar(unit_cell) && Map[unit_cell].Cell_Occupier() == NULL) {
-					if (foot->Unlimbo(Coord(unit_cell), (Dir256)(Pick_Random_UInt(0, 7) * 32))) {
+					if (foot->Unlimbo(Coord(unit_cell), (Dir256)(Pick_Random_UInt(FACING_FIRST, FACING_COUNT - 1) * DIR_STEP_8))) {
 						foot->Strength = foot->Techno_Type_Class()->MaxStrength;
 						foot->EstimatedHealth = foot->Strength;
 						foot->Mark(MARK_CHANGE);
@@ -8351,7 +8351,7 @@ void MapGeneratorClass::Generate_Rural_Units(const Cell & cell)
 			}
 			Cell unit_cell = cell + Cell(Pick_Random_UInt(0, 16) - 8, Pick_Random_UInt(0, 16) - 8);
 			if (Map.In_Local_Radar(unit_cell) && Map[unit_cell].Cell_Occupier() == NULL) {
-				if (foot->Unlimbo(Coord(unit_cell), (Dir256)(Pick_Random_UInt(0, 7) * 32))) {
+				if (foot->Unlimbo(Coord(unit_cell), (Dir256)(Pick_Random_UInt(FACING_FIRST, FACING_COUNT - 1) * DIR_STEP_8))) {
 					foot->Strength = foot->Techno_Type_Class()->MaxStrength;
 					foot->EstimatedHealth = foot->Strength;
 					foot->Mark(MARK_CHANGE);
@@ -8667,7 +8667,7 @@ void MapGeneratorClass::Generate_Lights(void)
 					can_place = true;
 
 					for (j = 0; j < light_count; j++) {
-						Coord pc = Move_Coord(Coord(waypoint), j * DEG_TO_RAD(360) / light_count + angle, 8 * CELL_LEPTON);
+						Coord pc = Move_Coord(Coord(waypoint), j * DEG_TO_RAD(360) / light_count + angle, RMGLightDistance * CELL_LEPTON);
 						Cell place_cell = pc.As_Cell();
 						if (!BuildingTypes[glite]->Legal_Placement(place_cell, hptr) || !Map.In_Radar(place_cell)) {
 							can_place = false;
@@ -8677,7 +8677,7 @@ void MapGeneratorClass::Generate_Lights(void)
 
 					if (can_place) {
 						for (j = 0; j < light_count; j++) {
-							Coord pc = Move_Coord(Coord(waypoint), j * DEG_TO_RAD(360) / light_count + angle, 8 * CELL_LEPTON);
+							Coord pc = Move_Coord(Coord(waypoint), j * DEG_TO_RAD(360) / light_count + angle, RMGLightDistance * CELL_LEPTON);
 						Cell place_cell = pc.As_Cell();
 							BuildingClass * light = new BuildingClass(BuildingTypes[glite], hptr);
 							if (!light->Unlimbo(Coord(place_cell))) {
@@ -8991,24 +8991,24 @@ DirtRoadTile DirtRoadTiles[] = {
 // FUNCTION: GAMEMD 0x005AC1C0
 int Dirt_Road_Tile_Index(IsometricTileType ittype)
 {
-	if (ittype >= IsometricTileTypeClass::DirtRoadCurve && ittype < IsometricTileTypeClass::DirtRoadCurve + 101) {
+	if (ittype >= IsometricTileTypeClass::DirtRoadCurve && ittype < IsometricTileTypeClass::DirtRoadCurve + DIRT_ROAD_TILE_TOTAL) {
 		return(ittype - IsometricTileTypeClass::DirtRoadCurve);
 	}
-	if (ittype < IsometricTileTypeClass::DirtRoadSlopes || ittype >= IsometricTileTypeClass::DirtRoadSlopes + 8) {
+	if (ittype < IsometricTileTypeClass::DirtRoadSlopes || ittype >= IsometricTileTypeClass::DirtRoadSlopes + DIRT_ROAD_SLOPES_COUNT) {
 		return(0);
 	}
-	return(ittype - IsometricTileTypeClass::DirtRoadSlopes + 101);
+	return(ittype - IsometricTileTypeClass::DirtRoadSlopes + DIRT_ROAD_TILE_TOTAL);
 }
 
 // FUNCTION: GAMEMD 0x005AC1F0
 void Init_Dirt_Roads(void)
 {
 	int i;
-	for (i = 0; i < 101; i++) {
+	for (i = 0; i < DIRT_ROAD_TILE_TOTAL; i++) {
 		DirtRoadTiles[i].ITType = IsometricTileType(IsometricTileTypeClass::DirtRoadCurve + i);
 	}
 	for (i = 0; i < FACING_COUNT; i++) {
-		DirtRoadTiles[i + 101].ITType = IsometricTileType(IsometricTileTypeClass::DirtRoadSlopes + i);
+		DirtRoadTiles[i + DIRT_ROAD_TILE_TOTAL].ITType = IsometricTileType(IsometricTileTypeClass::DirtRoadSlopes + i);
 	}
 }
 

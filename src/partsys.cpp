@@ -628,7 +628,7 @@ void ParticleSystemClass::Fire_AI(void)
 			divisor = 1;
 		}
 
-		int offset = (int)((double)(12 * SineTable[index]) / ((float)divisor * 3.0f));
+		int offset = (int)((double)(FireSwayAmplitude * SineTable[index]) / ((float)divisor * 3.0f));
 
 		FacingType face = Facing_Between_Points(Get_Coord(), SpawnCoord);
 

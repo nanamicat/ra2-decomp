@@ -67,7 +67,7 @@ Wstring DefaultSection("_Default_");
 rc_ptr<PlayerProfile> __fastcall Load_Default_Profile(void)
 {
 	Wstring server;
-	int locale = 0;
+	int locale = LOC_UNKNOWN;
 	int country = -2;
 	int color = -2;
 	Wstring text;
@@ -542,7 +542,7 @@ void PlayerProfile::SetLocale(int locale, int state)
 	} else if (!newer) {
 		return;
 	}
-	if (locale == 0 || !newer) {
+	if (locale == LOC_UNKNOWN || !newer) {
 		return;
 	}
 	if (state == 3) {

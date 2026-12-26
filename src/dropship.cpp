@@ -317,7 +317,7 @@ void __fastcall Dropship_Screen(void)
 		10, 60, 110, 160
 	};
 
-	SHPReference *green_shapes[4];
+	SHPReference *green_shapes[ARRAY_SIZE(_green_btn_names)];
 	for (i = 0; i < ARRAY_SIZE(green_shapes); ++i) {
 		CCFileClass file(_green_btn_names[i]);
 		unsigned char *shape_buf = new unsigned char[file.Size()];
@@ -375,7 +375,7 @@ void __fastcall Dropship_Screen(void)
 		}
 	} else {
 		for (k = 0; k < type_count; ++k) {
-			TechnoTypeClass *techtype = 0;
+			TechnoTypeClass *techtype = NULL;
 			if (k < InfantryTypes.Count()) {
 				techtype = InfantryTypes[k];
 			} else {
@@ -407,7 +407,7 @@ void __fastcall Dropship_Screen(void)
 	int button_count = _cameo_count + 2 + dropship_count * DropshipLoadoutClass::MAX_ENTRIES;
 	bool can_scroll_down = candidates.Count() > _cameo_count;
 	ShapeButtonClass **buttons = new ShapeButtonClass *[button_count];
-	ToggleClass *button_list = 0;
+	ToggleClass *button_list = NULL;
 
 	int id = 1;
 	for (i = 0; i < _cameo_count; ++i) {
@@ -439,7 +439,7 @@ void __fastcall Dropship_Screen(void)
 	for (i = 0; i < dropship_count; ++i) {
 		for (j = 0; j < DropshipLoadoutClass::MAX_ENTRIES; ++j) {
 			int xpos = j * (_slot_width + _slot_gap_x);
-			ShapeButtonClass *button = new ShapeButtonClass(id, 0, screen_origin.X + _slot_x + (xpos < 2 * (_slot_width + _slot_gap_x) ? xpos : xpos - 2 * (_slot_width + _slot_gap_x)), screen_origin.Y + _loadout_slot_ys[dropship_count - 1][i][j], 0, 0, false);
+			ShapeButtonClass *button = new ShapeButtonClass(id, NULL, screen_origin.X + _slot_x + (xpos < 2 * (_slot_width + _slot_gap_x) ? xpos : xpos - 2 * (_slot_width + _slot_gap_x)), screen_origin.Y + _loadout_slot_ys[dropship_count - 1][i][j], 0, 0, false);
 			button->ShapeDrawer = CameoDrawer;
 			buttons[id - 1] = button;
 			button->Add(*button_list);
@@ -453,7 +453,7 @@ void __fastcall Dropship_Screen(void)
 	bool accept = false;
 	bool recent_click = false;
 
-	unsigned int light_frame[4] = {(unsigned)-1, (unsigned)-1, (unsigned)-1, (unsigned)-1};
+	unsigned int light_frame[ARRAY_SIZE(_green_light_ys)] = {(unsigned)-1, (unsigned)-1, (unsigned)-1, (unsigned)-1};
 	unsigned int light_start[4] = {0, 0, 0, 0};
 
 	bool force_light_redraw = false;
@@ -472,7 +472,7 @@ void __fastcall Dropship_Screen(void)
 	DynamicVectorClass<CrossDissolveEffect *> cross_dissolves;
 	bool force_info_redraw = false;
 
-	TechnoTypeClass *last_hover_type = 0;
+	TechnoTypeClass *last_hover_type = NULL;
 	int last_hover_slot = -1;
 	int selected_count = 0;
 
@@ -481,7 +481,7 @@ void __fastcall Dropship_Screen(void)
 	Rect alpha_area = AlphaBuffer->Bounds;
 	Hide_Mouse();
 	delete AlphaBuffer;
-	AlphaBuffer = 0;
+	AlphaBuffer = NULL;
 	AlphaBuffer = new ABuffer(Rect(0, 0, HiddenSurface->Get_Width(), HiddenSurface->Get_Height()));
 	Show_Mouse();
 
@@ -519,7 +519,7 @@ void __fastcall Dropship_Screen(void)
 		Call_Back();
 
 		int input = button_list->Input();
-		if (!recent_click && (input & 0x8000) != 0) {
+		if (!recent_click && (input & KN_BUTTON) != 0) {
 			input = input & ~0x8000;
 			last_input_time = ::timeGetTime();
 
@@ -675,11 +675,11 @@ void __fastcall Dropship_Screen(void)
 												drop_alpha_blitter);
 					cross_dissolves.Add(dissolve_effect);
 
-					last_slot->Set_Shape(0, 0, 0);
+					last_slot->Set_Shape(NULL, 0, 0);
 					selected_count--;
 				}
 			}
-		} else if (input == 32) {
+		} else if (input == KN_SPACE) {
 			accept = true;
 		}
 
@@ -708,7 +708,7 @@ void __fastcall Dropship_Screen(void)
 							Rect(light_x - screen_origin.X, light_y - screen_origin.Y, shape->Get_Width(), shape->Get_Height()),
 							Point2D(0, 0),
 							Rect(light_x, light_y, shape->Get_Width(), shape->Get_Height()),
-							0,
+							NULL,
 							plain_blitter);
 						light_frame[i] = (unsigned int)-1;
 					} else {
@@ -781,10 +781,10 @@ void __fastcall Dropship_Screen(void)
 					if (alpha != effect->Alpha || overlap_drawn) {
 						effect->Alpha = alpha;
 						if (draw_background) {
-							Blit_Block(*HiddenSurface, *drawer_dropship, *effect->FromSurface, effect->FromRect, Point2D(0, 0), effect->DestRect, 0, effect->FromBlitter);
+							Blit_Block(*HiddenSurface, *drawer_dropship, *effect->FromSurface, effect->FromRect, Point2D(0, 0), effect->DestRect, NULL, effect->FromBlitter);
 						}
 						AlphaBuffer->Fill(effect->Alpha, effect->DestRect);
-						Blit_Block(*HiddenSurface, *drawer_cameo, *effect->ToSurface, effect->ToRect, Point2D(0, 0), effect->DestRect, 0, effect->ToBlitter);
+						Blit_Block(*HiddenSurface, *drawer_cameo, *effect->ToSurface, effect->ToRect, Point2D(0, 0), effect->DestRect, NULL, effect->ToBlitter);
 						effect->WasDrawn = true;
 						redraw = true;
 					}
@@ -851,14 +851,14 @@ void __fastcall Dropship_Screen(void)
 					redraw = true;
 				} else {
 					pilot_frame = -1;
-					Blit_Block(*HiddenSurface, *drawer_dropship, *background_surface, Rect(_pilot_x, _pilot_y, pilotlight_shape->Get_Width(), pilotlight_shape->Get_Height()), Point2D(0, 0), Rect(screen_origin.X + _pilot_x, screen_origin.Y + _pilot_y, pilotlight_shape->Get_Width(), pilotlight_shape->Get_Height()), 0, plain_blitter);
-					pilot_timer = 60;
+					Blit_Block(*HiddenSurface, *drawer_dropship, *background_surface, Rect(_pilot_x, _pilot_y, pilotlight_shape->Get_Width(), pilotlight_shape->Get_Height()), Point2D(0, 0), Rect(screen_origin.X + _pilot_x, screen_origin.Y + _pilot_y, pilotlight_shape->Get_Width(), pilotlight_shape->Get_Height()), NULL, plain_blitter);
+					pilot_timer = TIMER_SECOND;
 					redraw = true;
 				}
 			}
 		} else {
 			if (pilot_timer == 0) {
-				if (Random_Pick(0, 0x7FFFFFFE) / (double)0x7FFFFFFE < _pilot_chance) {
+				if (Random_Pick(0, INT_MAX - 1) / (double)(INT_MAX - 1) < _pilot_chance) {
 					pilot_frame = 0;
 					pilot_start_time = ::timeGetTime();
 					Draw_Shape(*HiddenSurface, *drawer_dropship, (ShapeSet const *)pilotlight_shape, 0, Point2D(0, 0), Rect(screen_origin.X + _pilot_x, screen_origin.Y + _pilot_y, pilotlight_shape->Get_Width(), pilotlight_shape->Get_Height()), SHAPE_NORMAL);
@@ -872,7 +872,7 @@ void __fastcall Dropship_Screen(void)
 		Point2D mouse_pos = MouseCursor->Get_Mouse_Point();
 		int hover_slot;
 		int previous_hover_slot;
-		TechnoTypeClass *hover_type = 0;
+		TechnoTypeClass *hover_type = NULL;
 
 		int grid_x = screen_origin.X + _cameo_x;
 		int grid_y = screen_origin.Y + _cameo_y;
@@ -926,7 +926,7 @@ void __fastcall Dropship_Screen(void)
 				HiddenSurface->Draw_Rect(Rect(screen_origin.X + _cameo_x + (_cameo_width + _cameo_gap_x) * (hover_slot % 2), screen_origin.Y + _cameo_y + (_cameo_height + _cameo_gap_y) * (hover_slot / 2), _cameo_width, _cameo_height), color);
 			}
 
-			Update_Visible_Surface(true, HiddenSurface, 0);
+			Update_Visible_Surface(true, HiddenSurface, NULL);
 		}
 	}
 
@@ -950,12 +950,12 @@ void __fastcall Dropship_Screen(void)
 	Hide_Mouse();
 
 	delete AlphaBuffer;
-	AlphaBuffer = 0;
+	AlphaBuffer = NULL;
 	AlphaBuffer = new ABuffer(alpha_area);
 
 	if (DepthBuffer) {
 		delete DepthBuffer;
-		DepthBuffer = 0;
+		DepthBuffer = NULL;
 	}
 	DepthBuffer = new ZBuffer(alpha_area);
 
