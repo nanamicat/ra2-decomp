@@ -475,7 +475,7 @@ class TechnoClass : public RadioClass, public FlasherClass, public StageClass
 		virtual BulletClass * Fire_At(AbstractClass * target, int which=0);
 		virtual void Guard(void);
 		virtual bool Captured(HouseClass * newowner, bool announce = true);
-		virtual void vt_entry_3D8(Coord const & coord, float force, bool flag);
+		virtual void Apply_Rock(Coord const & coord, float force, bool flag);
 		virtual bool Crash(ObjectClass * killer);
 		virtual bool IsAreaFire(void) const;
 		virtual int IsNotSprayAttack(void) const;

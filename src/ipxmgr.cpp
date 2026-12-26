@@ -58,7 +58,7 @@ void __cdecl DebugString(char const * format, ...);
 
 #include "ownertalk.h"
 
-extern int DAT_00841F3C;
+extern int PacketRouterLocalPort;
 
 // FUNCTION: GAMEMD 0x005408F0
 IPXManagerClass::IPXManagerClass (int glb_maxlen, int pvt_maxlen,
@@ -662,11 +662,11 @@ bool IPXManagerClass::Forward_Router_Packet(CommHeaderType *packet, void *buf, i
 	static unsigned long loopback[2] = {0, htonl(0x7F000001)};
 
 	if (Session.Type == GAME_INTERNET && Session.ViaPacketRouter && OwnerTalk.RouterProcess) {
-		if (packet->ForwardPort == DAT_00841F3C) {
+		if (packet->ForwardPort == PacketRouterLocalPort) {
 			packet->ForwardPort = port;
 			memcpy(&packet->ForwardAddress, from + 4, 4);
 			DebugString("Forwarding packet from %s ; %d to forwarder\n", ((IPXAddressClass *)from)->As_String(0), port);
-			PacketTransport->WriteTo(buf, buflen, loopback, 12, false, true, DAT_00841F3C);
+			PacketTransport->WriteTo(buf, buflen, loopback, 12, false, true, PacketRouterLocalPort);
 			return true;
 		}
 		if (packet->ForwardPort) {
@@ -813,7 +813,7 @@ int IPXManagerClass::Service(void)
 					}
 
 					bool found_address = false;
-					if (Session.ViaPacketRouter && packet->Field3 == 0xFF) {
+					if (Session.ViaPacketRouter && packet->DestSet == 0xFF) {
 						found_address = true;
 						if (packet->Code == ConnectionClass::PACKET_ACK) {
 							MulticastChannel->Receive_Packet(packet, packetlen);
@@ -840,7 +840,7 @@ int IPXManagerClass::Service(void)
 						}
 					} else {
 						for (i = 0; i < NumConnections; i++) {
-							if ((Session.ViaPacketRouter && OwnerTalk.Mask_From_ID(Connection[i]->ID) == packet->Field3) ||
+							if ((Session.ViaPacketRouter && OwnerTalk.Mask_From_ID(Connection[i]->ID) == packet->DestSet) ||
 								(!Session.ViaPacketRouter && Connection[i]->Address == address)) {
 								found_address = true;
 								break;

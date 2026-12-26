@@ -2197,7 +2197,7 @@ void Assign_Houses(void)
 		housep->Init_Data(player->Player.Color, (HousesType)player->Player.House, Session.Options.Credits);
 
 		housep->Scheme = Session.Color_Index_To_Scheme(player->Player.Color);
-		housep->FUN_0050B840();
+		housep->Update_Remap_Color();
 		housep->Update_Laser_Color();
 		housep->StartingPoint = player->Get_Start();
 		housep->StartingAllies = player->Slot.Team;
@@ -2230,7 +2230,7 @@ void Assign_Houses(void)
 			housep->IsHuman = false;
 			housep->Init_Data(color, (HousesType)country, Session.Options.Credits);
 			housep->Scheme = Session.Color_Index_To_Scheme(color);
-			housep->FUN_0050B840();
+			housep->Update_Remap_Color();
 			housep->Update_Laser_Color();
 			housep->StartingPoint = Session.Options.AISlots.Starts[slot];
 			housep->StartingAllies = Session.Options.AISlots.Allies[slot];
@@ -2254,11 +2254,11 @@ void Assign_Houses(void)
 
 	HouseClass * neutral_house = new HouseClass(HouseTypes[HouseTypeClass::From_Name("Neutral")]);
 	neutral_house->Scheme = Fetch_Scheme_Index_By_Name("LightGrey", 53);
-	neutral_house->FUN_0050B840();
+	neutral_house->Update_Remap_Color();
 
 	HouseClass * special_house = new HouseClass(HouseTypes[HouseTypeClass::From_Name("Special")]);
 	special_house->Scheme = Fetch_Scheme_Index_By_Name("LightGrey", 53);
-	special_house->FUN_0050B840();
+	special_house->Update_Remap_Color();
 }
 
 // FUNCTION: GAMEMD 0x00688380

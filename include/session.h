@@ -785,7 +785,7 @@ class SessionClass
 		unsigned short unknown_3070;
 		unsigned short : 16;
 		int MasterPlayerID;
-		bool unknown_3078;
+		bool IsExitQueued;
 		unsigned short PlayerPorts[MAX_PLAYERS];
 		unsigned char unknown_308A[2];
 		int SlowestResponse;

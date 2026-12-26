@@ -222,14 +222,13 @@ void Disconnect_Gracefully(void)
 	}
 }
 
-extern unsigned char DAT_00A8F900;
 void __fastcall Reload_Art_Set(void);
 void __fastcall Send_Statistics_Packet(bool);
 namespace CopyProtection { bool CheckProtectedData(void); }
 
 static inline void Report_End_Game_Statistics(void)
 {
-	if (Session.Type == GAME_INTERNET && !DAT_00A8F900) {
+	if (Session.Type == GAME_INTERNET && !GameStatisticsPacketSent) {
 		if (WestwoodOnline_Tournament) {
 			Session.SawGameCompletion = true;
 		}

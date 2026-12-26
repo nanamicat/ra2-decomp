@@ -83,7 +83,7 @@ extern BeaconManagerClass BeaconManager;
 void __fastcall Audio_Update(void);
 extern bool g_ConnectionLost;
 extern int g_SuspendChatPump;
-time_t DAT_0089E9B0;
+time_t LastChatPollSecond;
 
 // SYNTHETIC: GAMEMD 0x0048C6B0 SYMBOL
 // _$E9
@@ -124,7 +124,6 @@ namespace FPSCounter { extern unsigned TotalTimeElapsed; extern unsigned TotalFr
 extern bool UserInputLocked;
 extern int TeamEvent;
 extern int TeamNumber;
-extern unsigned char DAT_00A8F900;
 extern bool ConnectionLost;
 bool __fastcall Main_Loop_End(void);
 void __fastcall Reload_Art_Set(void);
@@ -305,7 +304,7 @@ ret_addr:
 
 		if (Session.Type == GAME_INTERNET) {
 			Register_Game_Start_Time();
-			DAT_00A8F900 = 0;
+			GameStatisticsPacketSent = false;
 			PacketLater = NULL;
 			ConnectionLost = false;
 		}
@@ -416,14 +415,14 @@ void Call_Back(void)
 	}
 
 	if (Session.Type == GAME_INTERNET) {
-		if (!g_ConnectionLost && time(0) != DAT_0089E9B0) {
+		if (!g_ConnectionLost && time(0) != LastChatPollSecond) {
 			if (g_pChat != NULL && !g_SuspendChatPump) {
 				g_pChat->PumpMessages();
 			}
 			if (g_pNetUtil != NULL) {
 				g_pNetUtil->PumpMessages();
 			}
-			DAT_0089E9B0 = time(0);
+			LastChatPollSecond = time(0);
 		}
 	}
 }
@@ -449,7 +448,7 @@ bool Process_Global_Packet(GlobalPacketType * packet, IPXAddressClass * address)
 int __fastcall Play_Taunt(char taunt);
 
 #include "ownertalk.h"
-int DAT_0081D4E4 = 1200;
+int PortProbeInterval = 1200;
 
 static inline bool Same_Name(NodeNameType * a, NodeNameType * b)
 {
@@ -460,7 +459,7 @@ static inline bool Same_Name(NodeNameType * a, NodeNameType * b)
 // FUNCTION: GAMEMD 0x0048D1E0
 void IPX_Call_Back(void)
 {
-	static CDTimerClass<SystemTimerClass> _probe_timer(DAT_0081D4E4);
+	static CDTimerClass<SystemTimerClass> _probe_timer(PortProbeInterval);
 
 	Windows_Message_Handler();
 	Ipx.Service();
@@ -506,7 +505,7 @@ void IPX_Call_Back(void)
 					Ipx.Service();
 				}
 
-				_probe_timer = DAT_0081D4E4;
+				_probe_timer = PortProbeInterval;
 				Session.PortProbeDue = false;
 				Ipx.Set_Global_Routed();
 			}

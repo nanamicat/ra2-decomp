@@ -126,8 +126,8 @@ namespace OwnerDraw {
 			virtual int F3(void);
 			virtual bool F4(void);
 
-			int Field4;
-			bool Field8;
+			int Outcome;
+			bool Closed;
 	};
 
 	void Initialize(void);

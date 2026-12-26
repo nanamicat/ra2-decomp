@@ -116,7 +116,7 @@ namespace WorldDominationTour {
 	public:
 		FactionSelectDialogControl(void);
 		virtual ~FactionSelectDialogControl(void);
-		int FieldC;
+		int SelectedSide;
 		FactionImage * Image1;
 		FactionImage * Image2;
 		FactionImage * Image3;
@@ -156,8 +156,8 @@ void WorldDominationTour::FactionSelectDialogControl::Update_Hover(HWND window, 
 		side = 2;
 		Current = Image2;
 	}
-	if (FieldC != side) {
-		FieldC = side;
+	if (SelectedSide != side) {
+		SelectedSide = side;
 		InvalidateRect(window, NULL, FALSE);
 	}
 }
@@ -226,7 +226,7 @@ BOOL CALLBACK Faction_Select_Dialog_Proc(HWND window, UINT message, WPARAM wpara
 				TooltipRequest * request = (TooltipRequest *)lparam;
 				if (request->Window == window) {
 					wchar_t const * text;
-					switch (control->FieldC) {
+					switch (control->SelectedSide) {
 						case 2:
 							text = StringTable::LoadString("WDT:FactionSelectAlliesToolTip", NULL, "D:\\ra2mdpost\\WorldDom.cpp", 0xb0);
 							break;
@@ -244,7 +244,7 @@ BOOL CALLBACK Faction_Select_Dialog_Proc(HWND window, UINT message, WPARAM wpara
 			}
 
 			case WM_LBUTTONUP:
-				if (control->FieldC != 0) {
+				if (control->SelectedSide != 0) {
 					control->F1(window, 1);
 				}
 				return FALSE;
@@ -266,7 +266,7 @@ int Do_WDT_Faction_Choice_Menu(void)
 	Darken_Surface(NULL, true);
 	WorldDominationTour::FactionSelectDialogControl control;
 	Run_Dialog_Control(IDD_WDT_SELECT_FACTION, Faction_Select_Dialog_Proc, &control);
-	return control.FieldC;
+	return control.SelectedSide;
 }
 
 GraphicMenu * __fastcall Do_Graphic_Menu(Wstring const & ini, Wstring const & name);
@@ -376,7 +376,7 @@ int __fastcall WDT_Setup_Game(bool first_time)
 						if (campaign.Get()->Is_Different_Cycle()) {
 							rc_ptr<Campaign> rcampaign = *WDT_Get_Resumed_Campaign();
 							if (rcampaign.Get() != NULL && !rcampaign.Get()->Is_Different_Cycle()) {
-								FUN_0076ECD0(&rcampaign, WDTChosenTheater);
+								WDT_Present_Campaign(&rcampaign, WDTChosenTheater);
 							}
 						}
 						Session.House = WDTChosenSide == 3;
@@ -533,7 +533,7 @@ bool __cdecl WDT_Is_Allowed(void)
 
 // FUNCTION: GAMEMD 0x007B0490
 inline WorldDominationTour::FactionSelectDialogControl::FactionSelectDialogControl(void)
-	: FieldC(0), Image1(NULL), Image2(NULL), Image3(NULL)
+	: SelectedSide(0), Image1(NULL), Image2(NULL), Image3(NULL)
 {
 	if (Image1 == NULL) {
 		Load_Image(Image1, "WDTFSBSm.pcx");

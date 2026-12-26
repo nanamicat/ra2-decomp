@@ -672,7 +672,7 @@ void SidebarClass::OnTechnoDestroyed(TechnoClass * techno)
 			RTTIType rtti = techno->Fetch_RTTI();
 			int tab = GetObjectTabIdx(rtti, techno->Fetch_Heap_ID(), false);
 			if (tab == ActiveTabIndex) {
-				if (PlayerPtr->FUN_0050B370(type)) {
+				if (PlayerPtr->Build_Limit_Met(type)) {
 					Request_Redraw();
 				}
 			} else if (rtti == RTTI_BUILDING) {
@@ -711,7 +711,7 @@ bool SidebarClass::Factory_Link(FactoryClass * factory, RTTIType type, int id)
 }
 
 // FUNCTION: GAMEMD 0x006A6220
-bool SidebarClass::FUN_006A6220(int control)
+bool SidebarClass::Switch_Repair(int control)
 {
 	bool old = IsRepairActive;
 	if (control == -1) {
@@ -738,7 +738,7 @@ bool SidebarClass::FUN_006A6220(int control)
 }
 
 // FUNCTION: GAMEMD 0x006A6290
-bool SidebarClass::FUN_006A6290(int control)
+bool SidebarClass::Switch_Demolish(int control)
 {
 	bool old = IsDemolishActive;
 	if (control == -1) {
@@ -1112,7 +1112,7 @@ void SidebarClass::AI(KeyNumType & input, Point2D const & xy)
 				ShutterFrame = 0;
 			}
 		}
-		FUN_006A6290(PlayerPtr->CurBuildings > 0);
+		Switch_Demolish(PlayerPtr->CurBuildings > 0);
 		if (input == (102 | KN_BUTTON)) {
 			VocClass::PlayGlobal(Rule->GUIMainButtonSound, 1.0f, 0x2000, NULL);
 			Sell_Mode_Control(-1);
@@ -1898,7 +1898,7 @@ void SidebarClass::StripClass::Draw_It(bool complete)
 								} else {
 									TechnoTypeClass const * type = Fetch_Techno_Type(Buildables[index].BuildableType, Buildables[index].BuildableID);
 									production = PlayerPtr->Can_Build(type, false, false) == -1;
-									bool limited = PlayerPtr->FUN_0050B370(type);
+									bool limited = PlayerPtr->Build_Limit_Met(type);
 									if (production || limited) {
 										isbusy = true;
 									}
@@ -2484,7 +2484,7 @@ int SidebarClass::StripClass::SelectClass::Action(
 					Strip->Buildables[index].BuildableType,
 					Strip->Buildables[index].BuildableID);
 				bool naval = type && type->Naval;
-				bool limited = PlayerPtr->FUN_0050B370(type);
+				bool limited = PlayerPtr->Build_Limit_Met(type);
 				bool busy;
 				bool produce = false;
 				if (factory != 0

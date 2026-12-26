@@ -2896,7 +2896,7 @@ int BuildingClass::Exit_Object(TechnoClass * base, Cell preferred)
 
 				if (node != NULL && node->CellID != Cell(0, 0)) {
 
-					if (buildingtype->PowersUpBuilding[0] != '\0' || House->FUN_0050B760(buildingtype, node->CellID)) {
+					if (buildingtype->PowersUpBuilding[0] != '\0' || House->Can_Build_At(buildingtype, node->CellID)) {
 						placementcoord = Coord(node->CellID);
 					} else {
 						placementcoord = Coord(House->Where_To_Place_Building(buildingtype, HouseClass::Base_Cell_Weight_By_Distance, -1));
@@ -9422,7 +9422,7 @@ bool BuildingClass::IsAbsorbAllowed(void) const
 }
 
 // FUNCTION: GAMEMD 0x004598D0
-bool BuildingClass::FUN_004598D0(void) const
+bool BuildingClass::Reserves_Base_Area(void) const
 {
 	if (Class->UndeploysInto != NULL && Class->ResourceGatherer) {
 		return(false);

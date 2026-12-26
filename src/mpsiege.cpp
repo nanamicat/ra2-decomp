@@ -203,7 +203,7 @@ bool MultiplayerSiege::SpawnBaseUnits(HouseClass * house, unsigned unused)
 	if (type != NULL) {
 		BuildingClass * building = new BuildingClass(type, house);
 		if (building != NULL) {
-			if (building->Unlimbo(house->FUN_0050DF30()) || Scan_Place_Object(building, house->Get_Base_Center(), 1)) {
+			if (building->Unlimbo(house->Center_Of_Base()) || Scan_Place_Object(building, house->Get_Base_Center(), 1)) {
 				return(true);
 			}
 			delete building;

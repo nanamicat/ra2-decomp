@@ -72,7 +72,7 @@ void __fastcall Hold_Scenario(int seconds);
 
 void __fastcall RecalcLighting(int r, int g, int b, bool tint);
 void __fastcall Clear_Smudges(MapClass * map);
-int DAT_00842AFC[SHOWER_COUNT] = {1, 5, 9, 15};
+int MeteorShowerCounts[SHOWER_COUNT] = {1, 5, 9, 15};
 BulletClass * __fastcall Create_Bullet(BulletTypeClass const * type, AbstractClass * target, TechnoClass * owner, int damage, WarheadTypeClass const * warhead, int speed, bool bright);
 bool __fastcall Index_IsMP(int index);
 #include "chronoscreen.h"
@@ -1717,7 +1717,7 @@ bool TActionClass::TAction_METEOR_SHOWER(HouseClass * , ObjectClass * , TriggerC
 	if ( Map[waypoint].IsUnderBridge || Map[waypoint].WasUnderBridge ) {
 		coord.Z += BRIDGE_LEPTON_HEIGHT;
 	}
-	int count = DAT_00842AFC[Data.MeteorShower] + abs(Scen->RandomNumber) % 3;
+	int count = MeteorShowerCounts[Data.MeteorShower] + abs(Scen->RandomNumber) % 3;
 	AnimType met_large = Anim_From_Name("METLARGE");
 	AnimType met_small = Anim_From_Name("METSMALL");
 

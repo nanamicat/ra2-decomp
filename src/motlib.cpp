@@ -53,8 +53,6 @@ struct DebugPoint {
 	DebugPoint * Cell_Origin(int col, int row);
 };
 
-extern int DAT_00ABF1D8;
-extern int DAT_00ABF1E0;
 DebugPage * MonoPages[8];
 
 extern HINSTANCE MonoInstance;

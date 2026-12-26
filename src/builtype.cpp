@@ -1883,7 +1883,7 @@ void BuildingTypeClass::Post_Read_Tile_Fixup(void)
 }
 
 // FUNCTION: GAMEMD 0x00465D30
-bool BuildingTypeClass::FUN_00465D30(void) const
+bool BuildingTypeClass::Is_Deployable(void) const
 {
 	return(false);
 }

@@ -82,8 +82,8 @@ extern DynamicVectorClass<BulletClass *> Bullets;
 // _$E46
 DynamicVectorClass<BulletClass *> BulletClass::ScalableBullets;
 
-double DAT_0081AEF8 = 100.0;
-int DAT_0081AF00 = -65;
+double DirectRockingDivisor = 100.0;
+int FlatVoxelZAdjust = -65;
 extern ULONG COMRefCount;
 #include "airstrike.h"
 #include "bomb.h"
@@ -987,13 +987,13 @@ void BulletClass::Detonate(Coord const & coord)
 	} else if (Warhead->DirectRocker && TarCom != NULL && TarCom->Fetch_RTTI() == RTTI_UNIT) {
 		TechnoClass * techno = As_Techno(TarCom);
 		if (Payback != NULL && techno != NULL && !techno->IsIronCurtained()) {
-			double force = MIN(((DamageMultiplier * Strength) >> 8) * Rule->DirectRockingCoefficient / DAT_0081AEF8, 4.0);
+			double force = MIN(((DamageMultiplier * Strength) >> 8) * Rule->DirectRockingCoefficient / DirectRockingDivisor, 4.0);
 			Coord tcoord = techno->PositionCoord;
 			Coord pcoord = Payback->PositionCoord;
 			TPoint3D<float> dir((float)(pcoord.X - tcoord.X), (float)(pcoord.Y - tcoord.Y), (float)(pcoord.Z - tcoord.Z));
 			dir = dir.Normalize() * 10.0f;
 			tcoord += Coord(dir.X, dir.Y, dir.Z);
-			techno->vt_entry_3D8(tcoord, (float)force, true);
+			techno->Apply_Rock(tcoord, (float)force, true);
 			techno->DirectRockerLinkedUnit = (FootClass *)Payback;
 			Payback->DirectRockerLinkedUnit = (FootClass *)techno;
 		}
@@ -1311,7 +1311,7 @@ void BulletClass::Draw_Voxel(VoxelDataStruct const & voxeldata, Matrix3D const &
 	int extra = 0;
 	ShapeFlags_Type f = ShapeFlags_Type(flags & ~SHAPE_REMAP);
 	if (Class->Flat) {
-		extra = DAT_0081AF00;
+		extra = FlatVoxelZAdjust;
 		f = ShapeFlags_Type(f | 0x2000);
 	}
 

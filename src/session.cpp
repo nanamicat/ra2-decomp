@@ -258,7 +258,7 @@ SessionClass::SessionClass(void) :
 	for (int p = 0; p < MAX_PLAYERS; p++) {
 		PlayerPorts[p] = 0;
 	}
-	unknown_3078 = false;
+	IsExitQueued = false;
 	PortProbeDue = false;
 	unknown_306E = 0;
 	unknown_3070 = 0;

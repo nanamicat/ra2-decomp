@@ -1559,7 +1559,7 @@ extern int g_GameSKU;
 extern int WestwoodOnline_GameSKU_TS;
 extern int WestwoodOnline_GameID;
 extern int WestwoodOnline_Tournament;
-extern unsigned char DAT_00A8F900;
+extern bool GameStatisticsPacketSent;
 extern Wstring g_NickName;
 extern char WestwoodOnline_LoginName[];
 extern int WestwoodOnline_PingTimes[];
@@ -1576,7 +1576,7 @@ void MPCooperative::SetupRematch(void)
 	WestwoodOnline_GameID = 0;
 	WestwoodOnline_GameSKU_TS = g_GameSKU;
 	WestwoodOnline_Tournament = 0;
-	DAT_00A8F900 = 0;
+	GameStatisticsPacketSent = false;
 	strcpy(WestwoodOnline_LoginName, g_NickName.get());
 	Session.HostAddress = Session.Players[HostIndex]->Address;
 	wcscpy(Session.MasterPlayerName, Session.Players[HostIndex]->Name);

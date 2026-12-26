@@ -23,8 +23,8 @@ class RadBeam
 		void Set_Target(Coord const & coord);
 		void Set_Period(int period);
 		void Set_Amplitude(double amplitude);
-		void FUN_00659510(double value);
-		void FUN_00659530(int value);
+		void Set_Drift_Scale(double scale);
+		void Set_Drift(int drift);
 		void Set_Frame_Step(int value);
 		void Set_Continuous(bool value);
 		void Hide(void);
@@ -53,8 +53,8 @@ class RadBeam
 		Coord TargetLocation;
 		int Period;
 		double Amplitude;
-		double unknown_48;
-		int unknown_50;
+		double DriftScale;
+		int Drift;
 		int FrameStep;
 		bool IsContinuous;
 		Point3D Delta;

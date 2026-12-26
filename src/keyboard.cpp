@@ -226,7 +226,7 @@ char WWKeyboardClass::To_ASCII(unsigned short key)
 }
 
 // FUNCTION: GAMEMD 0x0054F530
-char WWKeyboardClass::FUN_0054F530(unsigned short key)
+char WWKeyboardClass::To_Edit_ASCII(unsigned short key)
 {
 	if (key & WWKEY_RLS_BIT) {
 		return('\0');

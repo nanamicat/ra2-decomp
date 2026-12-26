@@ -12617,7 +12617,7 @@ void CALLBACK Set_Dialog_Waiting_Proc(HWND dialog, int unused)
 
 // FUNCTION: GAMEMD 0x00624110
 OwnerDraw::SimpleDialogControl::SimpleDialogControl(void)
-	: Field4(0), Field8(false)
+	: Outcome(0), Closed(false)
 {
 }
 
@@ -12629,24 +12629,24 @@ OwnerDraw::SimpleDialogControl::~SimpleDialogControl(void)
 // FUNCTION: GAMEMD 0x00624140
 void OwnerDraw::SimpleDialogControl::F1(HWND window, int value)
 {
-	Field4 = value;
+	Outcome = value;
 	OwnerDraw::WinData *data = Get_Data(window);
 	if (data != NULL) {
 		data->IsWaiting = 1;
 	}
-	Field8 = true;
+	Closed = true;
 }
 
 // FUNCTION: GAMEMD 0x006241C0
 bool OwnerDraw::SimpleDialogControl::F2(void)
 {
-	return Field8;
+	return Closed;
 }
 
 // FUNCTION: GAMEMD 0x006241D0
 int OwnerDraw::SimpleDialogControl::F3(void)
 {
-	return Field4;
+	return Outcome;
 }
 
 // FUNCTION: GAMEMD 0x006241E0

@@ -2727,12 +2727,12 @@ void TeamClass::TMission_MOVE_TO_ENEMY_APPROACH(
 			IsNextMission = true;
 			return;
 		}
-		Coord there = enemy->FUN_0050DF30();
+		Coord there = enemy->Center_Of_Base();
 		if (there == COORD_NONE) {
 			IsNextMission = true;
 			return;
 		}
-		Coord center = leader->House->FUN_0050DF30();
+		Coord center = leader->House->Center_Of_Base();
 		if (center == COORD_NONE) {
 			center = leader->Center_Coord();
 		}
@@ -2760,12 +2760,12 @@ void TeamClass::TMission_MOVE_TO_BASE_FRONT(TeamMissionClass * mission, bool fir
 		if (leader != NULL && leader->House->Enemy != HOUSE_NONE) {
 			enemy = Houses[leader->House->Enemy];
 		}
-		Coord base = leader->House->FUN_0050DF30();
+		Coord base = leader->House->Center_Of_Base();
 		DirType dir;
 		if (enemy == NULL) {
 			dir = DirType((Dir256)Random_Pick(0, 255));
 		} else {
-			Coord target = enemy->FUN_0050DF30();
+			Coord target = enemy->Center_Of_Base();
 			target = target - base;
 			dir = DirType(fastmath::atan2((double)-target.Y, (double)target.X));
 		}

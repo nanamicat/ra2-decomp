@@ -669,7 +669,7 @@ MSBitPrintAnim::MSBitPrintAnim(WideWstring const & text, Rect const & rect, bool
 	MSAnim(rect.X, rect.Y, true),
 	Text(text),
 	Area(rect),
-	FlagA(false),
+	IsDone(false),
 	FlagB(flag)
 {
 }
@@ -682,7 +682,7 @@ MSBitPrintAnim::~MSBitPrintAnim(void)
 // FUNCTION: GAMEMD 0x005CD3C0
 void MSBitPrintAnim::Set_Flag(bool flag)
 {
-	FlagA = flag;
+	IsDone = flag;
 }
 
 // FUNCTION: GAMEMD 0x005CD3D0
@@ -694,7 +694,7 @@ Rect MSBitPrintAnim::Get_Rect(void) const
 // FUNCTION: GAMEMD 0x005CD400
 bool MSBitPrintAnim::Has_Finished(void) const
 {
-	return(FlagA);
+	return(IsDone);
 }
 
 #include "bitfont.h"
@@ -710,7 +710,7 @@ bool MSBitPrintAnim::Advance(Surface * surface, Rect & rect)
 			Area.Width, Area.Height, alignment, 0, 0);
 	}
 	rect = Area;
-	return !FlagA;
+	return !IsDone;
 }
 
 // FUNCTION: GAMEMD 0x005CD4D0

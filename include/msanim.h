@@ -303,7 +303,7 @@ class MSBitPrintAnim : public MSAnim
 
 		Rect Area;
 
-		bool FlagA;
+		bool IsDone;
 
 		bool FlagB;
 };

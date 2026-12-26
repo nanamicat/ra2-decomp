@@ -426,13 +426,13 @@ class HouseClass : public AbstractClass, public IHouse, public IPublicHouse, pub
 		void CalculateCostMultipliers(void);
 		double Speed_Multiplier(TechnoTypeClass const * type) const;
 		double Buildtime_Multiplier(TechnoTypeClass const * type) const;
-		bool FUN_0050B370(TechnoTypeClass const * type);
+		bool Build_Limit_Met(TechnoTypeClass const * type);
 		void GainedPoweredCenter(UnitTypeClass * type);
 		void LostPoweredCenter(UnitTypeClass * type);
 		void Deactivate_Powered_Units(UnitTypeClass * type);
 		void Reactivate_Powered_Units(UnitTypeClass * type);
 		bool Has_Powered_Center(TechnoTypeClass const * type);
-		int FUN_00500910(RTTIType rtti, bool naval) const;
+		int Count_Factories(RTTIType rtti, bool naval) const;
 		DiffType Assign_Handicap(DiffType handicap);
 		AbstractClass * Find_Juicy_Target(Coord const & coord) const;
 		Cell Where_To_Go(FootClass const * object) const;
@@ -641,7 +641,7 @@ class HouseClass : public AbstractClass, public IHouse, public IPublicHouse, pub
 		void Clear_Preferred_Defensive_Cells(void);
 		SourceType Get_Edge(void) const;
 		SourceType Get_Opposite_Edge(void) const;
-		Coord FUN_0050DF30(void) const;
+		Coord Center_Of_Base(void) const;
 		void Set_Base_Center(Cell cell);
 		void Clear_Base_Center(void);
 		bool Is_Human_Player(void) const;
@@ -651,7 +651,7 @@ class HouseClass : public AbstractClass, public IHouse, public IPublicHouse, pub
 		float Cost_Multiplier(TechnoTypeClass const * type) const;
 		float Factory_Plant_Cost_Multiplier(TechnoTypeClass const * type) const;
 		bool FUN_0050B730(void) const;
-		bool FUN_0050B760(BuildingTypeClass const * type, Cell const & cell);
+		bool Can_Build_At(BuildingTypeClass const * type, Cell const & cell);
 		float Income_Multiplier(void) const;
 
 		static void Read_All(CCINIClass const & ini);
@@ -670,7 +670,7 @@ class HouseClass : public AbstractClass, public IHouse, public IPublicHouse, pub
 		RGBClass RemapColorRGB;
 		RGBClass LaserColor;
 		void Initialize_Radar_Color(void);
-		void FUN_0050B840(void);
+		void Update_Remap_Color(void);
 		void Update_Laser_Color(void);
 
 		BaseClass Base;

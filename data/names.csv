@@ -143,7 +143,7 @@ address,name,symbol,evidence
 0x0057A0C0,MapClass::Build_All_Shores,?Build_All_Shores@MapClass@@QAE_NH_N@Z,TibSun Build_All_Shores water-mask and two-pass shoreline generation; YR adds flat_height as a second argument (ret 8); Seed_Land at 0x0059A6C0 calls this target
 0x0057BCF0,MapClass::Damage_Low_Bridge_EW,?Damage_Low_Bridge_EW@MapClass@@AAE_NABVCell@@@Z,East-west damage branch of MapClass::Damage_Low_Bridge
 0x0057C2B0,MapClass::Damage_Low_Bridge_NS,?Damage_Low_Bridge_NS@MapClass@@AAE_NABVCell@@@Z,North-south damage branch of MapClass::Damage_Low_Bridge
-0x0054F530,WWKeyboardClass::FUN_0054F530,,keyboard thiscall (ret 4) that ScoreClass::Input_Name 0x0068FBB0 calls on the key from Get; distinct from To_ASCII 0x0054F450
+0x0054F530,WWKeyboardClass::To_Edit_ASCII,,Inferred name. MessageListClass::Input and ScoreClass::Input_Name 0x0068FBB0 call it where TibSun calls To_ASCII; only the editing keys and the wheel key give a character. Distinct from To_ASCII 0x0054F450.
 0x0069DCF0,ShapeButtonClass::ShapeButtonClass,??0ShapeButtonClass@@QAE@XZ,no-argument constructor (plain ret); YRpp ShapeButtonClass.h JMP_THIS(0x69DCF0)
 0x0069DD30,ShapeButtonClass::ShapeButtonClass,??0ShapeButtonClass@@QAE@IPBVShapeSet@@HHHH_N@Z,seven-argument constructor (ret 0x1C); called by DropListClass::DropListClass 0x004B4E10
 0x004A60D0,Font_From_TPF,?Font_From_TPF@@YIPAVBitFont@@W4TextPrintType@@@Z,TibSun dialog Font_From_TPF; returns BitFont::Instance; called by DropListClass::DropListClass 0x004B4E10
@@ -733,7 +733,7 @@ address,name,symbol,evidence
 0x00B048E0,BriefingButtonShape,,"same global as Red Alert 2 1.006 0x00AB6350 (inferred: referenced by matched src/radar.cpp (5 references)), which RedAlert2 rebuilds byte for byte"
 0x00B048F8,IsOptionsButtonShapeLoaded,,"same global as Red Alert 2 1.006 0x00AB6368 (inferred: referenced by matched src/radar.cpp (3 references)), which RedAlert2 rebuilds byte for byte"
 0x00B048AC,OptionsButtonShape,,"same global as Red Alert 2 1.006 0x00AB6318 (inferred: referenced by matched src/radar.cpp (4 references)), which RedAlert2 rebuilds byte for byte"
-0x007F5BF4,WideScreenHeight,?DAT_007F5BF4@@3HB,GadgetClass::Extract_Gadget_At initializes its search rectangle with WideScreenThreshold and this 768-pixel height. CD operand 0x004E15AA corresponds to RA2 1.006 operand 0x004CF29A at value address 0x007ADD7C.
+0x007F5BF4,WideScreenHeight,?WideScreenHeight@@3HB,Inferred name. GadgetClass::Extract_Gadget_At initializes its search rectangle with WideScreenThreshold and this 768-pixel height. CD operand 0x004E15AA corresponds to RA2 1.006 operand 0x004CF29A at value address 0x007ADD7C.
 0x007F5BFC,TabBarHeight,?TabBarHeight@@3HB,TabClass::AI uses this 32-pixel height minus two for its mouse area. The sidebar adds the same height at 0x006A516F. CD operand 0x006D06E8 corresponds to RA2 1.006 operand 0x006A0F98 at value address 0x007ADD84.
 0x007F5BF8,SidebarWidth,,"same global as Red Alert 2 1.006 0x007ADD80 (inferred: referenced by matched src/radar.cpp (5 references)), which RedAlert2 rebuilds byte for byte"
 0x00B04A00,BriefingButtonRect,,"same global as Red Alert 2 1.006 0x00AB6468 (inferred: referenced by matched src/radar.cpp (28 references), which RedAlert2 rebuilds byte for byte"
@@ -2506,7 +2506,7 @@ address,name,symbol,evidence
 0x0081DAD8,Powerups::Anims,?Anims@Powerups@@3PAW4AnimType@@A,RulesClass::Powerups sets the animation through 0x00673F32. CellClass::Goodie_Check tests it at 0x004832FC and reads it at 0x00483374.
 0x0089EC28,Powerups::Arguments,?Arguments@Powerups@@3PANA,RulesClass::Powerups accesses the double arguments at 0x00673EA8. The save and load operands at 0x0067F96A and 0x0067FCC3 agree on the base of the 19 entries.
 0x0089ECC0,Powerups::Naval,?Naval@Powerups@@3PA_NA,The water check at 0x00481D5D and the stores at 0x00673F66 and 0x00673F81 agree with the 19 flags immediately after Powerups::Arguments.
-0x00A8F900,GameStatisticsPacketSent,?DAT_00A8F900@@3EA,The internet game reset at 0x0048CE3C and the statistics send at 0x006C87A5 match the flag in TibSun conquer.cpp and stats.cpp. Main_Loop_End checks it through 0x0055D102.
+0x00A8F900,GameStatisticsPacketSent,?GameStatisticsPacketSent@@3_NA,TibSun GameStatisticsPacketSent. The internet game reset at 0x0048CE3C and the statistics send at 0x006C87A5 match the flag in TibSun conquer.cpp and stats.cpp. Main_Loop_End checks it through 0x0055D102.
 0x00ABFEE8,LEVEL_LEPTON_H,src/multiplayerteam2.cpp::_LEVEL_LEPTON_H,Matched initializer _$E20 in src/multiplayerteam2.cpp initializes it; 4 references in 4 matched functions agree
 0x00ABFE60,RECT_NONE,src/multiplayerteam2.cpp::_RECT_NONE,Matched initializer _$E41 in src/multiplayerteam2.cpp initializes it; 4 references in 1 matched function agree
 0x00830CA8,FirewallHelperClass::Get_Next_Mangled_Source_Port::_packet_id,src/multiplayerteam2.cpp::_?_packet_id@?1??Get_Next_Mangled_Source_Port@FirewallHelperClass@@QAEGG@Z@4KA,Its 4 initial bytes in src/multiplayerteam2.cpp equal the exe's here; src/multiplayerteam2.cpp .data places all 2 referenced symbols at one offset from the exe's; 4 references in 1 matched function agree
@@ -3223,9 +3223,9 @@ address,name,symbol,evidence
 0x008B3BE8,COORD_NONE,src/findpath2.cpp::_COORD_NONE,Matched initializer _$E38 in src/findpath2.cpp initializes it; 3 references in 1 matched function agree
 0x008B3C10,CELL_CENTER_COORD,src/findpath2.cpp::_CELL_CENTER_COORD,Matched initializer _$E41 in src/findpath2.cpp initializes it; 3 references in 1 matched function agree
 0x007E89D0,ONE_RAD,src/fly.cpp::_ONE_RAD,Its 8 initial bytes in src/fly.cpp equal the exe's here; src/fly.cpp .rdata places all 2 referenced symbols at one offset from the exe's; 3 references in 3 matched functions agree
-0x007E89D8,DAT_007E89D8,?DAT_007E89D8@@3HB,VC6 emits 16 at +0x10 in fly.obj .rdata. The 40-byte section matches retail uniquely at 0x007E89C8.
-0x007E89DC,DAT_007E89DC,?DAT_007E89DC@@3HB,VC6 emits 16 at +0x14 in fly.obj .rdata. The 40-byte section matches retail uniquely at 0x007E89C8.
-0x007E89E0,DAT_007E89E0,?DAT_007E89E0@@3HB,VC6 emits 6 at +0x18 in fly.obj .rdata. The 40-byte section matches retail uniquely at 0x007E89C8.
+0x007E89D8,DropshipClimbRate,?DropshipClimbRate@@3HB,Inferred name. The most a dropship climbs in one step of FlyLocomotionClass::Movement_AI. VC6 emits 16 at +0x10 in fly.obj .rdata. The 40-byte section matches retail uniquely at 0x007E89C8.
+0x007E89DC,DropshipDescentRate,?DropshipDescentRate@@3HB,Inferred name. The most a dropship at its normal flight level descends in one step of FlyLocomotionClass::Movement_AI. VC6 emits 16 at +0x14 in fly.obj .rdata. The 40-byte section matches retail uniquely at 0x007E89C8.
+0x007E89E0,DropshipSlowDescentRate,?DropshipSlowDescentRate@@3HB,Inferred name. The most a dropship below its normal flight level descends in one step of FlyLocomotionClass::Movement_AI. VC6 emits 6 at +0x18 in fly.obj .rdata. The 40-byte section matches retail uniquely at 0x007E89C8.
 0x008B3CA0,CELL_CENTER_COORD,src/fly.cpp::_CELL_CENTER_COORD,Matched initializer _$E38 in src/fly.cpp initializes it; 3 references in 1 matched function agree
 0x007E8B00,ONE_RAD,src/fog.cpp::_ONE_RAD,Its 8 initial bytes in src/fog.cpp equal the exe's here; src/fog.cpp .rdata places all 2 referenced symbols at one offset from the exe's; 3 references in 3 matched functions agree
 0x008B3D28,COORD_NONE,src/fog.cpp::_COORD_NONE,Matched initializer _$E40 in src/fog.cpp initializes it; 3 references in 1 matched function agree
@@ -3253,9 +3253,9 @@ address,name,symbol,evidence
 0x00A8EF38,CELL_CENTER_COORD,src/gscreen.cpp::_CELL_CENTER_COORD,Matched initializer _$E38 in src/gscreen.cpp initializes it; 3 references in 1 matched function agree
 0x007EA760,ONE_RAD,src/house.cpp::_ONE_RAD,Its 8 initial bytes in src/house.cpp equal the exe's here; 3 references in 3 matched functions agree
 0x007EA778,DAT_007EA778,?DAT_007EA778@@3HB,VC6 emits 100 at +0x20 in house.obj .rdata. The 88-byte section matches retail uniquely at 0x007EA758.
-0x007EA77C,DAT_007EA77C,?DAT_007EA77C@@3HB,VC6 emits 3000 at +0x24 in house.obj .rdata. The 88-byte section matches retail uniquely at 0x007EA758.
-0x007EA780,DAT_007EA780,?DAT_007EA780@@3HB,VC6 emits 25 at +0x28 in house.obj .rdata. The 88-byte section matches retail uniquely at 0x007EA758.
-0x007EA784,DAT_007EA784,?DAT_007EA784@@3HB,VC6 emits 30 at +0x2C in house.obj .rdata. The 88-byte section matches retail uniquely at 0x007EA758.
+0x007EA77C,MinNavalWaterZoneSize,?MinNavalWaterZoneSize@@3HB,Inferred name. The computer gives up on a naval yard when the largest water zone is smaller than this. VC6 emits 3000 at +0x24 in house.obj .rdata. The 88-byte section matches retail uniquely at 0x007EA758.
+0x007EA780,NavalYardSearchRadius,?NavalYardSearchRadius@@3HB,Inferred name. The max_radius passed to Find_Water_Cells_Around when the computer places a naval yard. VC6 emits 25 at +0x28 in house.obj .rdata. The 88-byte section matches retail uniquely at 0x007EA758.
+0x007EA784,NavalYardMaxCells,?NavalYardMaxCells@@3HB,Inferred name. The max_cells passed to Find_Water_Cells_Around when the computer places a naval yard. VC6 emits 30 at +0x2C in house.obj .rdata. The 88-byte section matches retail uniquely at 0x007EA758.
 0x007EA788,DAT_007EA788,?DAT_007EA788@@3HB,VC6 emits 3 at +0x30 in house.obj .rdata. The 88-byte section matches retail uniquely at 0x007EA758.
 0x007EA78C,DAT_007EA78C,?DAT_007EA78C@@3HB,VC6 emits 6 at +0x34 in house.obj .rdata. The 88-byte section matches retail uniquely at 0x007EA758.
 0x00A8F020,CELL_CENTER_COORD,src/house.cpp::_CELL_CENTER_COORD,Matched initializer _$E41 in src/house.cpp initializes it; 3 references in 1 matched function agree
@@ -3352,7 +3352,7 @@ address,name,symbol,evidence
 0x007ED6C0,DAT_007ED6C0,?DAT_007ED6C0@@3QBHB,The six integers at mapgen.obj .rdata +0xA0 end at the lo and hi bounds for Build_Neighbor_Region_Mask. The 564-byte section matches retail uniquely at 0x007ED620.
 0x007ED6E8,DAT_007ED6E8,?DAT_007ED6E8@@3QBHB,The eight copies of 2 at mapgen.obj .rdata +0xC8 follow the hi bound at 0x007ED6E0. The next six integers complete a unique 56-byte sequence.
 0x007ED708,DAT_007ED708,?DAT_007ED708@@3QBHB,The six integers at mapgen.obj .rdata +0xE8 complete the unique 56-byte run starting at 0x007ED6E8 and end at the 0.45 land fraction.
-0x007ED738,DAT_007ED738,?DAT_007ED738@@3HB,VC6 emits 100 at mapgen.obj .rdata +0x118 between the verified 0.03 and 0.15 fractions. Four alignment bytes precede the latter double.
+0x007ED738,RMGLandType2MaximumTries,?RMGLandType2MaximumTries@@3HB,Inferred name. Seed_Land_Type2 stops after this many tries. VC6 emits 100 at mapgen.obj .rdata +0x118 between the verified 0.03 and 0.15 fractions. Four alignment bytes precede the latter double.
 0x007ED758,DAT_007ED758,?DAT_007ED758@@3QBHB,"The three integers 10, 1 and 2 at mapgen.obj .rdata +0x138 fill the gap between the 0.06 fraction and Get_Spread_Score::scale."
 0x007ED770,DAT_007ED770,?DAT_007ED770@@3QBHB,VC6 emits 1 and 40 at mapgen.obj .rdata +0x150 between Get_Spread_Score::_step_weight and the double at 0x007ED778.
 0x007ED780,DAT_007ED780,?DAT_007ED780@@3QBHB,"The three integers 12, 4 and 8 at mapgen.obj .rdata +0x160 precede four alignment bytes and Get_Angle_Score::_random_weight."
@@ -3362,7 +3362,7 @@ address,name,symbol,evidence
 0x007ED7D0,DAT_007ED7D0,?DAT_007ED7D0@@3HB,VC6 emits 10 at mapgen.obj .rdata +0x1B0 between Seed_Hill_Heights::scale and Seed_Vegetation::rough with four alignment bytes.
 0x007ED810,DAT_007ED810,?DAT_007ED810@@3QBHB,VC6 emits 20 and 10 at +0x1F0 in mapgen.obj .rdata. The 564-byte section matches retail uniquely at 0x007ED620.
 0x007ED820,DAT_007ED820,?DAT_007ED820@@3QBHB,The five integers at +0x200 in mapgen.obj .rdata precede four alignment bytes and the double at 0x007ED838. The 564-byte section matches retail uniquely at 0x007ED620.
-0x007ED840,DAT_007ED840,?DAT_007ED840@@3HB,VC6 emits 8 at +0x220 in mapgen.obj .rdata. The 564-byte section matches retail uniquely at 0x007ED620.
+0x007ED840,RMGLightDistance,?RMGLightDistance@@3HB,Inferred name. The distance in cells from a start waypoint at which Generate_Lights places the lamps. VC6 emits 8 at +0x220 in mapgen.obj .rdata. The 564-byte section matches retail uniquely at 0x007ED620.
 0x00ABECB8,COORD_NONE,src/mapgen.cpp::_COORD_NONE,Matched initializer _$E35 in src/mapgen.cpp initializes it; 3 references in 1 matched function agree
 0x00ABECE8,CELL_CENTER_COORD,src/mapgen.cpp::_CELL_CENTER_COORD,Matched initializer _$E38 in src/mapgen.cpp initializes it; 3 references in 1 matched function agree
 0x007EDB40,ONE_RAD,src/mapsel.cpp::_ONE_RAD,Its 8 initial bytes in src/mapsel.cpp equal the exe's here; 3 references in 3 matched functions agree
@@ -3635,14 +3635,14 @@ address,name,symbol,evidence
 0x00B0E9E8,COORD_NONE,src/teamtype.cpp::_COORD_NONE,Matched initializer _$E35 in src/teamtype.cpp initializes it; 3 references in 1 matched function agree
 0x00B0EA10,CELL_CENTER_COORD,src/teamtype.cpp::_CELL_CENTER_COORD,Matched initializer _$E38 in src/teamtype.cpp initializes it; 3 references in 1 matched function agree
 0x007F4888,ONE_RAD,src/techno.cpp::_ONE_RAD,Its 8 initial bytes in src/techno.cpp equal the exe's here; src/techno.cpp .rdata places all 2 referenced symbols at one offset from the exe's; 3 references in 3 matched functions agree
-0x007F4910,DAT_007F4910,?DAT_007F4910@@3HB,VC6 emits 7 at +0x90 in techno.obj .rdata. The 176-byte section matches retail uniquely at 0x007F4880.
-0x007F4914,DAT_007F4914,?DAT_007F4914@@3HB,VC6 emits 16 at +0x94 in techno.obj .rdata. The 176-byte section matches retail uniquely at 0x007F4880.
+0x007F4910,FirstFudgeBridgeTile,?FirstFudgeBridgeTile@@3HB,Inferred name. The first bridge tile that TechnoClass::Get_Z_Fudge_Column counts. VC6 emits 7 at +0x90 in techno.obj .rdata. The 176-byte section matches retail uniquely at 0x007F4880.
+0x007F4914,LastFudgeBridgeTile,?LastFudgeBridgeTile@@3HB,Inferred name. The last bridge tile that TechnoClass::Get_Z_Fudge_Column counts. VC6 emits 16 at +0x94 in techno.obj .rdata. The 176-byte section matches retail uniquely at 0x007F4880.
 0x007F4918,DAT_007F4918,?DAT_007F4918@@3HB,VC6 emits -2 at +0x98 in techno.obj .rdata. The 176-byte section matches retail uniquely at 0x007F4880.
 0x007F491C,DAT_007F491C,?DAT_007F491C@@3HB,VC6 emits -1 at +0x9C in techno.obj .rdata. The 176-byte section matches retail uniquely at 0x007F4880.
 0x007F4920,DAT_007F4920,?DAT_007F4920@@3HB,VC6 emits -3 at +0xA0 in techno.obj .rdata. The 176-byte section matches retail uniquely at 0x007F4880.
 0x007F4924,DAT_007F4924,?DAT_007F4924@@3HB,VC6 emits -14 at +0xA4 in techno.obj .rdata. The 176-byte section matches retail uniquely at 0x007F4880.
 0x007F4928,DAT_007F4928,?DAT_007F4928@@3HB,VC6 emits 50 at +0xA8 in techno.obj .rdata. The 176-byte section matches retail uniquely at 0x007F4880.
-0x007F492C,DAT_007F492C,?DAT_007F492C@@3HB,VC6 emits -20 at +0xAC in techno.obj .rdata. The 176-byte section matches retail uniquely at 0x007F4880.
+0x007F492C,SubterraneanHeight,?SubterraneanHeight@@3HB,Inferred name. TechnoClass::Is_Radar_Visible reports objects below this height as DETECTED_SUBTERRANEAN. VC6 emits -20 at +0xAC in techno.obj .rdata. The 176-byte section matches retail uniquely at 0x007F4880.
 0x00B0EB18,CELL_CENTER_COORD,src/techno.cpp::_CELL_CENTER_COORD,Matched initializer _$E38 in src/techno.cpp initializes it; 3 references in 1 matched function agree
 0x00843124,TechnoClass::Get_Z_Adjust::_techno_zadj_rock,src/techno.cpp::_?_techno_zadj_rock@?1??Get_Z_Adjust@TechnoClass@@UBEHXZ@4HA,Its 4 initial bytes in src/techno.cpp equal the exe's here; 3 references in 1 matched function agree
 0x007F4EA0,ONE_RAD,src/techtype.cpp::_ONE_RAD,Its 8 initial bytes in src/techtype.cpp equal the exe's here; src/techtype.cpp .rdata places all 2 referenced symbols at one offset from the exe's; 3 references in 3 matched functions agree
@@ -6607,7 +6607,7 @@ address,name,symbol,evidence
 0x0072E1B0,Relayout_Interface_Art,,"RobinDigitalPro/ra2-1001-decomp names RA2 1.001 RVA 0x2e83a0 ?Relayout_Interface_Art@@YIXHH@Z (src/m85/src/txtlabel2.cpp); unique pair, similarity 1.0, shape 0.8911; our independently typed signature equals the RA2 decorated one"
 0x0084E864,CPUModel,_CPUModel,Detect_MMX_Availability stores bits 7 through 4 of the leaf 1 EAX result here. Get_CPU_Type_Name uses the classifier that reads this byte at 0x004E61CA and 0x004E6230.
 0x0082FD5C,MPScoreControls,src/mpscore.cpp::_MPScoreControls,The multiplayer score dialog indexes eight rows of five control IDs. All 160 bytes agree with the base RA2 table at 0x007E5518.
-0x00844BC0,DAT_00844BC0,?DAT_00844BC0@@3PBDB,Retail filename slot points to 0x008454C0 (MPLS.PAL) between the neighboring shell resource filename pointers.
+0x00844BC0,MultiplayerLoadScreenPAL,?MultiplayerLoadScreenPAL@@3PBDB,Inferred name. Points to MPLS.PAL. It comes before the observer and country load screen palettes. No known references. Retail filename slot points to 0x008454C0 (MPLS.PAL) between the neighboring shell resource filename pointers.
 0x00844CBC,DAT_00844CBC,?DAT_00844CBC@@3PBDB,Retail filename slot points to 0x008451BC (FSBCSM.SHP) between the neighboring shell resource filename pointers.
 0x00844CC0,DAT_00844CC0,?DAT_00844CC0@@3PBDB,Retail filename slot points to 0x008451B0 (FSBCLG.SHP) between the neighboring shell resource filename pointers.
 0x0072FC60,Layout_Sidebar_Art,,"RobinDigitalPro/ra2-1001-decomp names RA2 1.001 RVA 0x2e9c80 ?Layout_Sidebar_Art@@YIXHH@Z (src/m85/src/txtlabel2.cpp); unique pair, similarity 0.9727, shape 0.9772; our independently typed signature equals the RA2 decorated one"
@@ -7189,11 +7189,11 @@ address,name,symbol,evidence
 0x00AC4CF5,PlanningClearingTokens,?PlanningClearingTokens@@3_NA,Planning_Reset_State sets this flag while deleting tokens so Planning_Unlist_Token skips individual removals.
 0x00AC4CF6,PlanningSelectingMembers,?PlanningSelectingMembers@@3_NA,0x00637840 guards against recursion while selecting the other members of the last planning node.
 0x00A9FA94,SuppressVisibleSurfaceUpdate,?SuppressVisibleSurfaceUpdate@@3_NA,The time warp render sets and clears this flag at 0x0053B666 and 0x0053B685 around Map.Render. Blit_Display tests it at 0x004F474F before Update_Visible_Surface.
-0x007F6620,DAT_007F6620,?DAT_007F6620@@3NB,The probability comparison reads this double at operand 0x0074CF8B.
-0x007F6628,DAT_007F6628,?DAT_007F6628@@3NB,The probability comparison reads this double at operand 0x0074D211.
-0x007F6630,DAT_007F6630,?DAT_007F6630@@3HB,VC6 emits 5 at +0x20 in vein.obj .rdata. The 40-byte section matches retail uniquely at 0x007F6610.
-0x007F6634,DAT_007F6634,?DAT_007F6634@@3HB,VC6 emits 4 at +0x24 in vein.obj .rdata. The 40-byte section matches retail uniquely at 0x007F6610.
-0x008399EC,DAT_008399EC,src/rocket2.cpp::_DAT_008399EC,OwnerTalkClass::Start_Router passes this mphmd.exe filename to CreateProcess at operand 0x00663FE9. The name precedes the two ConnectionListStruct vector descriptors.
+0x007F6620,VeinholeIdleLoopChance,?VeinholeIdleLoopChance@@3NB,Inferred name. The chance per frame that an idle veinhole monster plays its loop stages again. The probability comparison reads this double at operand 0x0074CF8B.
+0x007F6628,VeinholeAttackLoopChance,?VeinholeAttackLoopChance@@3NB,Inferred name. The chance that an attacking veinhole monster plays its loop stages again. The probability comparison reads this double at operand 0x0074D211.
+0x007F6630,MaxVeinGrowth,?MaxVeinGrowth@@3HB,Inferred name. VeinholeMonsterClass::Grow grows up to this many vein cells at a time. VC6 emits 5 at +0x20 in vein.obj .rdata. The 40-byte section matches retail uniquely at 0x007F6610.
+0x007F6634,MaxVeinShrink,?MaxVeinShrink@@3HB,Inferred name. VeinholeMonsterClass::Shrink removes up to this many vein cells at a time. VC6 emits 4 at +0x24 in vein.obj .rdata. The 40-byte section matches retail uniquely at 0x007F6610.
+0x008399EC,PacketRouterProgram,src/rocket2.cpp::_PacketRouterProgram,Inferred name. The program started as the packet router. OwnerTalkClass::Start_Router passes this mphmd.exe filename to CreateProcess at operand 0x00663FE9. The name precedes the two ConnectionListStruct vector descriptors.
 0x0089C374,UnusedHouse,?UnusedHouse@@3PAVHouseClass@@A,HouseClass::~HouseClass compares and clears this pointer at 0x004F7365 and 0x004F736D. TibSun defines the same pointer in base.cpp.
 0x007F5C00,DAT_007F5C00,?DAT_007F5C00@@3HB,The final read-only word after the eight display constants is 15 before the alignment gap at 0x007F5C04. No direct code reference is known.
 0x0084E878,DAT_0084E878,_DAT_0084E878,2060 initialized bytes from the end of the CPU data to sin_tab match the range at 0x007E98F8 in base RA2 1.001
@@ -8910,3 +8910,199 @@ address,name,symbol,evidence
 0x005D67A0,MultiplayerGameMode::IsCountryAllowed,?IsCountryAllowed@MultiplayerGameMode@@UAE_NI@Z,RobinDigitalPro/ra2-1001-decomp's name for the base Red Alert 2 twin. Whether a player may use the given country. The base allows all; co-op checks the current mission's country list.
 0x005D7570,MultiplayerGameMode::OnGameStart,?OnGameStart@MultiplayerGameMode@@UAE_NXZ,"RobinDigitalPro/ra2-1001-decomp's name for the base Red Alert 2 twin. Called at the end of the multiplayer scenario setup, after the teams are allied. Megawealth reveals the map; the base and co-op return true."
 0x0070B1D0,TechnoClass::RemoveSight,?RemoveSight@TechnoClass@@UAEX_N00PAVHouseClass@@@Z,"RobinDigitalPro/ra2-1001-decomp's name for the base Red Alert 2 twin. Takes back the area UpdateSight last revealed, for the owner or for a given house."
+0x00414A20,AircraftClass::Is_Mission_Allowed,?Is_Mission_Allowed@AircraftClass@@QBE_NW4MissionType@@@Z,"Inferred name. Retreat, paradrop and spy plane missions need an Airstrike and every other mission is allowed, the same test Enter_Idle_Mode and Receive_Message write out. No known callers."
+0x004598D0,BuildingClass::Reserves_Base_Area,?Reserves_Base_Area@BuildingClass@@QBE_NXZ,Inferred name. The test Unlimbo and Limbo write out before Reserve_Base_Area and Release_Base_Area. No known callers.
+0x00465D30,BuildingTypeClass::Is_Deployable,?Is_Deployable@BuildingTypeClass@@QBE_NXZ,Inferred name. TechnoClass::Can_Deploy_Now returns its answer for buildings. Always false.
+0x004C6570,Next_Frame_Event_Number,?Next_Frame_Event_Number@@YIEXZ,Inferred name. Counts up and starts again at 0 when Frame differs from LastEventNumberFrame. No known callers.
+0x00500910,HouseClass::Count_Factories,?Count_Factories@HouseClass@@QBEHW4RTTIType@@_N@Z,TibSun HouseClass::Factory_Count with a naval flag; the Factory_Counter switch is written out. TechnoClass::Time_To_Build calls it.
+0x0050B370,HouseClass::Build_Limit_Met,?Build_Limit_Met@HouseClass@@QAE_NPBVTechnoTypeClass@@@Z,Inferred name. True once the owned and queued objects reach BuildLimit; the sidebar and FactoryClass refuse the object then.
+0x0050B760,HouseClass::Can_Build_At,?Can_Build_At@HouseClass@@QAE_NPBVBuildingTypeClass@@ABVCell@@@Z,"TibSun HouseClass::Can_Build_Here, same body; called from BuildingClass::Exit_Object and HouseClass::Find_Build_Location as in TibSun."
+0x0050B840,HouseClass::Update_Remap_Color,?Update_Remap_Color@HouseClass@@QAEXXZ,"Inferred name. Sets RemapColorRGB from the house color scheme, choosing scheme 5 when none is set. Read_INI calls it before Update_Laser_Color."
+0x0050DF30,HouseClass::Center_Of_Base,?Center_Of_Base@HouseClass@@QBE?AVCoord@@XZ,"Inferred name. Returns the center coordinate of the Get_Base_Center cell, or COORD_NONE."
+0x0056C200,MapClass::Validate,?Validate@MapClass@@QAEHXZ,"TibSun MapClass::Validate, between Remove_Crate and Close_Object; its body returns 1 there too when the checks are compiled out."
+0x0058BD60,Is_Inland_Or_Mountain_Map_Alt,?Is_Inland_Or_Mountain_Map_Alt@@YI_NH@Z,Inferred name. Same test as Is_Inland_Or_Mountain_Map 0x0058BD20. No known callers.
+0x00659510,RadBeam::Set_Drift_Scale,?Set_Drift_Scale@RadBeam@@QAEXN@Z,Inferred name. Update_Swing multiplies the drift by this value.
+0x00659530,RadBeam::Set_Drift,?Set_Drift@RadBeam@@QAEXH@Z,Inferred name. Update_Swing moves the far end of the beam by this many steps times the frame.
+0x006A6220,SidebarClass::Switch_Repair,?Switch_Repair@SidebarClass@@QAE_NH@Z,"TibSun SidebarClass::Activate_Repair, same place after Factory_Link and same body."
+0x006A6290,SidebarClass::Switch_Demolish,?Switch_Demolish@SidebarClass@@QAE_NH@Z,"TibSun SidebarClass::Activate_Demolish, same body; AI calls it before the repair and sell buttons."
+0x0076ECD0,WDT_Present_Campaign,?WDT_Present_Campaign@@YIXPAV?$rc_ptr@VCampaign@WorldDominationTour@@@@H@Z,Inferred name. Clears the keyboard and runs Selection::Presentation for a campaign. The tour menu calls it for the resumed campaign.
+0x007EFB68,FireSwayAmplitude,?FireSwayAmplitude@@3HB,Inferred name. ParticleSystemClass scales SineTable by it to sway the target of a fire stream.
+0x007F0990,RadarEventCellCount,?RadarEventCellCount@@3HB,Inferred name. The number of entries in RadarEventCells.
+0x007F4294,OccupierMarkerSize,?OccupierMarkerSize@@3HB,Inferred name. The size of the squares Tactical::Debug_Draw_Occupier_Links draws.
+0x0081AEF8,DirectRockingDivisor,?DirectRockingDivisor@@3NA,Inferred name. Divides the damage and DirectRockingCoefficient product that rocks a hit vehicle in BulletClass::Detonate.
+0x0081AF00,FlatVoxelZAdjust,?FlatVoxelZAdjust@@3HA,Inferred name. The Z adjustment a bullet voxel is drawn with when its type is Flat.
+0x0081D4E4,PortProbeInterval,?PortProbeInterval@@3HA,Inferred name. The probe timer in IPX_Call_Back starts and restarts with it.
+0x008209D8,LastEventNumberFrame,?LastEventNumberFrame@@3HA,Inferred name. Next_Frame_Event_Number restarts its count when Frame differs from this.
+0x00822730,Game_Speed_Labels,?Game_Speed_Labels@@3PAPBDA,"Inferred name. Text for the positions of IDC_GAME_SPEED_SLIDER, shown in IDC_GAME_SPEED_LABEL."
+0x0082274C,Scroll_Speed_Labels,?Scroll_Speed_Labels@@3PAPBDA,"Inferred name. Text for the positions of IDC_SCROLL_SPEED_SLIDER, shown in IDC_SCROLL_SPEED_LABEL."
+0x00822768,Detail_Level_Labels,?Detail_Level_Labels@@3PAPBDA,"Inferred name. Text for the positions of IDC_DETAIL_LEVEL_SLIDER, shown in IDC_DETAIL_LEVEL_LABEL."
+0x00823FD4,Connection_Labels,?Connection_Labels@@3PAPBDA,Inferred name. Text for the positions of IDC_CTRLWOL_CONNECTION.
+0x00825C84,SelectGameProtocol,?SelectGameProtocol@@3HA,"TibSun Select_Game keeps the static protocol, set to 2 or -1 in the same two places after Westwood Online returns."
+0x00829C20,DefaultTintMask,?DefaultTintMask@@3PA_NA,"TibSun lightcon.cpp _default_mask, the all true table LightConvertClass uses when no tint mask is given."
+0x00829D20,LightConvertColorMode,?LightConvertColorMode@@3W4DSurfaceColorMode@@A,"The PrimaryColorMode of TibSun lightcon.cpp, set from DSurface::Get_Primary_Color_Mode on first use."
+0x0082A248,Main_Options_Detail_Level_Labels,?Main_Options_Detail_Level_Labels@@3PAPBDA,Inferred name. Text for IDC_DETAIL_LEVEL_SLIDER in the main options dialog.
+0x0082A254,Main_Options_Difficulty_Labels,?Main_Options_Difficulty_Labels@@3PAPBDA,Inferred name. Text for IDC_DIFFICULTY_SLIDER in the main options dialog.
+0x0082A260,Main_Options_Scroll_Speed_Labels,?Main_Options_Scroll_Speed_Labels@@3PAPBDA,Inferred name. Text for IDC_SCROLL_SPEED_SLIDER in the main options dialog.
+0x008367C8,PixelFXTypes,?PixelFXTypes@@3PAUPixelFXTypeStruct@@A,Inferred name. PixelFXClass::Init reads the color and timing of its type from this table.
+0x008399AC,RocketTakeoffAnimName,_RocketTakeoffAnimName,Inferred name. The animation RocketLocomotionClass creates on takeoff.
+0x008399B0,RocketTrailAnimName,_RocketTrailAnimName,Inferred name. The animation RocketLocomotionClass leaves behind in flight.
+0x00840098,CMislTakeoffAnimName,?CMislTakeoffAnimName@@3PBDB,Inferred name. The animation SpawnManagerClass creates when it launches the CMisl type.
+0x0084009C,CMislLaunchOffsetX,?CMislLaunchOffsetX@@3HA,Inferred name. Subtracted from the X of the coordinate a CMisl is launched from.
+0x008400A0,CMislLaunchOffsetY,?CMislLaunchOffsetY@@3HA,Inferred name. Subtracted from the Y of the coordinate a CMisl is launched from.
+0x00841F34,AlternateSendPort,?AlternateSendPort@@3HA,Inferred name. The loopback port UDPInterfaceClass sends to on its alternate socket.
+0x00841F38,AlternateListenPort,?AlternateListenPort@@3HA,Inferred name. The port UDPInterfaceClass binds its alternate socket to.
+0x00841F3C,PacketRouterLocalPort,?PacketRouterLocalPort@@3HA,Inferred name. The loopback port packets for the packet router on this computer are sent to.
+0x00842AFC,MeteorShowerCounts,?MeteorShowerCounts@@3PAHA,Inferred name. The least number of meteors for each size of shower in TActionClass::TAction_METEOR_SHOWER.
+0x00844B9C,DialogNPAL,?DialogNPAL@@3PBDB,"Inferred name. Points to DIALOGN.PAL, loaded into DialogNPalette."
+0x00844BA0,DialogYPAL,?DialogYPAL@@3PBDB,"Inferred name. Points to DIALOGY.PAL, loaded into DialogYPalette."
+0x00844BA4,DialogPAL,?DialogPAL@@3PBDB,"Inferred name. Points to DIALOG.PAL, loaded into DialogPalette."
+0x00844BA8,MainButtonPAL,?MainButtonPAL@@3PBDB,"Inferred name. Points to MAINBTTN.PAL, loaded into MainButtonPalette."
+0x00844BAC,LoadScreenPAL,?LoadScreenPAL@@3PBDB,"Inferred name. Points to LDSCRN.PAL, loaded into LoadScreenPalette."
+0x00844BB0,AlliedSideLoadScreenPAL,?AlliedSideLoadScreenPAL@@3PBDB,"Inferred name. Points to LDSCRNA.PAL, loaded into SideLoadScreenPalette for side 0."
+0x00844BB4,SovietSideLoadScreenPAL,?SovietSideLoadScreenPAL@@3PBDB,"Inferred name. Points to LDSCRNS.PAL, loaded into SideLoadScreenPalette for side 1."
+0x00844BB8,YuriSideLoadScreenPAL,?YuriSideLoadScreenPAL@@3PBDB,"Inferred name. Points to LDSCRNS.PAL, loaded into SideLoadScreenPalette for side 2."
+0x00844BBC,LoadBarPAL,?LoadBarPAL@@3PBDB,"Inferred name. Points to SPLDBR.PAL, loaded into LoadBarPalette."
+0x00844BC4,ObserverMultiplayerLoadScreenPAL,?ObserverMultiplayerLoadScreenPAL@@3PBDB,"Inferred name. Points to MPLSOBS.PAL, loaded into MultiplayerLoadScreenPalette for an observer."
+0x00844BC8,AlliedScoreScreenPAL,?AlliedScoreScreenPAL@@3PBDB,"Inferred name. Points to ASCORE.PAL, loaded into SideScoreScreenPalette for side 0."
+0x00844BCC,SovietScoreScreenPAL,?SovietScoreScreenPAL@@3PBDB,"Inferred name. Points to SSCORE.PAL, loaded into SideScoreScreenPalette for side 1."
+0x00844BD0,YuriScoreScreenPAL,?YuriScoreScreenPAL@@3PBDB,"Inferred name. Points to YSCORE.PAL, loaded into SideScoreScreenPalette for side 2."
+0x00844BD4,AlliedMultiplayerScoreScreenPAL,?AlliedMultiplayerScoreScreenPAL@@3PBDB,"Inferred name. Points to MPASCRN.PAL, loaded into MultiplayerScoreScreenPalette for side 0."
+0x00844BD8,SovietMultiplayerScoreScreenPAL,?SovietMultiplayerScoreScreenPAL@@3PBDB,"Inferred name. Points to MPSSCRN.PAL, loaded into MultiplayerScoreScreenPalette for side 1."
+0x00844BDC,YuriMultiplayerScoreScreenPAL,?YuriMultiplayerScoreScreenPAL@@3PBDB,"Inferred name. Points to MPYSCRN.PAL, loaded into MultiplayerScoreScreenPalette for side 2."
+0x00844BE0,FSScreenPAL,?FSScreenPAL@@3PBDB,"Inferred name. Points to FSSCRN.PAL, loaded into FSScreenPalette."
+0x00844BE4,ShellPAL,?ShellPAL@@3PBDB,"Inferred name. Points to SHELL.PAL, loaded into ShellPalette."
+0x00844BE8,Shell2PAL,?Shell2PAL@@3PBDB,"Inferred name. Points to SHELL2.PAL, loaded into Shell2Palette."
+0x00844BEC,SmallButtonAnimPAL,?SmallButtonAnimPAL@@3PBDB,"Inferred name. Points to SDBTNANM.PAL, loaded into SmallButtonAnimPalette."
+0x00844BF0,SidebarPAL,?SidebarPAL@@3PBDB,"Inferred name. Points to SIDEBAR.PAL, loaded into SidebarPalette."
+0x00844BF4,UIBackgroundPAL,?UIBackgroundPAL@@3PBDB,"Inferred name. Points to UIBKGD.PAL, loaded into UIBackgroundPalette."
+0x00844BF8,YuriUIBackgroundPAL,?YuriUIBackgroundPAL@@3PBDB,"Inferred name. Points to UIBKGDY.PAL, loaded into UIBackgroundPalette for Yuri."
+0x00844BFC,YuriRadarPAL,?YuriRadarPAL@@3PBDB,"Inferred name. Points to RADARYURI.PAL, loaded into RadarPalette for Yuri."
+0x00844C00,RadarPAL,?RadarPAL@@3PBDB,"Inferred name. Points to SIDEBAR.PAL, loaded into RadarPalette."
+0x00844C04,ObserverPAL,?ObserverPAL@@3PBDB,"Inferred name. Points to OBSERVER.PAL, loaded into ObserverPalette."
+0x00844C08,YuriFlagPAL,?YuriFlagPAL@@3PBDB,"Inferred name. Points to YRII.PAL, loaded into YuriFlagPalette."
+0x00844C0C,AmericaMultiplayerLoadScreenPAL,?AmericaMultiplayerLoadScreenPAL@@3PBDB,"Inferred name. Points to MPLSU.PAL, loaded into MultiplayerLoadScreenPalette for country 0."
+0x00844C10,FranceMultiplayerLoadScreenPAL,?FranceMultiplayerLoadScreenPAL@@3PBDB,"Inferred name. Points to MPLSF.PAL, loaded into MultiplayerLoadScreenPalette for country 2."
+0x00844C14,GermanyMultiplayerLoadScreenPAL,?GermanyMultiplayerLoadScreenPAL@@3PBDB,"Inferred name. Points to MPLSG.PAL, loaded into MultiplayerLoadScreenPalette for country 3."
+0x00844C18,IraqMultiplayerLoadScreenPAL,?IraqMultiplayerLoadScreenPAL@@3PBDB,"Inferred name. Points to MPLSI.PAL, loaded into MultiplayerLoadScreenPalette for country 6."
+0x00844C1C,KoreaMultiplayerLoadScreenPAL,?KoreaMultiplayerLoadScreenPAL@@3PBDB,"Inferred name. Points to MPLSK.PAL, loaded into MultiplayerLoadScreenPalette for country 1."
+0x00844C20,LibyaMultiplayerLoadScreenPAL,?LibyaMultiplayerLoadScreenPAL@@3PBDB,"Inferred name. Points to MPLSL.PAL, loaded into MultiplayerLoadScreenPalette for country 5."
+0x00844C24,RussiaMultiplayerLoadScreenPAL,?RussiaMultiplayerLoadScreenPAL@@3PBDB,"Inferred name. Points to MPLSR.PAL, loaded into MultiplayerLoadScreenPalette for country 8."
+0x00844C28,BritainMultiplayerLoadScreenPAL,?BritainMultiplayerLoadScreenPAL@@3PBDB,"Inferred name. Points to MPLSUK.PAL, loaded into MultiplayerLoadScreenPalette for country 4."
+0x00844C2C,CubaMultiplayerLoadScreenPAL,?CubaMultiplayerLoadScreenPAL@@3PBDB,"Inferred name. Points to MPLSC.PAL, loaded into MultiplayerLoadScreenPalette for country 7."
+0x00844C30,YuriMultiplayerLoadScreenPAL,?YuriMultiplayerLoadScreenPAL@@3PBDB,"Inferred name. Points to MPYLS.PAL, loaded into MultiplayerLoadScreenPalette for country 9."
+0x00844C34,LoadScreenTitleBar640SHP,?LoadScreenTitleBar640SHP@@3PBDB,"Inferred name. Points to TTLBR640.SHP, returned by Get_Title_Bar_File at 640 pixels wide."
+0x00844C38,LoadScreenTitleBarSHP,?LoadScreenTitleBarSHP@@3PBDB,"Inferred name. Points to TTLBR800.SHP, returned by Get_Title_Bar_File above 640 pixels wide."
+0x00844C3C,LoadScreenBar640SHP,?LoadScreenBar640SHP@@3PBDB,"Inferred name. Points to SPLDBRS.SHP, returned by Get_Load_Bar_File at 640 pixels wide."
+0x00844C40,LoadScreenBarSHP,?LoadScreenBarSHP@@3PBDB,"Inferred name. Points to SPLDBRL.SHP, returned by Get_Load_Bar_File above 640 pixels wide."
+0x00844C44,PopupBackdropSHP,?PopupBackdropSHP@@3PBDB,"Inferred name. Points to PUDLGBGN.SHP, loaded into PopupBackdropShape."
+0x00844C48,AlliedPopupBackdropSHP,?AlliedPopupBackdropSHP@@3PBDB,"Inferred name. Points to PUDLGBGA.SHP, loaded into AlliedPopupBackdropShape."
+0x00844C4C,SovietPopupBackdropSHP,?SovietPopupBackdropSHP@@3PBDB,"Inferred name. Points to PUDLGBGS.SHP, loaded into SovietPopupBackdropShape."
+0x00844C50,YuriPopupBackdropSHP,?YuriPopupBackdropSHP@@3PBDB,"Inferred name. Points to PUDLGBGY.SHP, loaded into YuriPopupBackdropShape."
+0x00844C54,CloseButtonSHP,?CloseButtonSHP@@3PBDB,"Inferred name. Points to MNBTTN.SHP, loaded into CloseButtonShape."
+0x00844C58,AlliedScoreScreenBackdrop640SHP,?AlliedScoreScreenBackdrop640SHP@@3PBDB,"Inferred name. Points to ASCRBKSM.SHP, loaded into SideScoreScreenBackdropShape for side 0 at 640 pixels wide."
+0x00844C5C,AlliedScoreScreenBackdropSHP,?AlliedScoreScreenBackdropSHP@@3PBDB,"Inferred name. Points to ASCRBKMD.SHP, loaded into SideScoreScreenBackdropShape for side 0 above 640 pixels wide."
+0x00844C60,AlliedScoreScreenTransition640SHP,?AlliedScoreScreenTransition640SHP@@3PBDB,"Inferred name. Points to ASCRTSM.SHP, loaded into SideScoreScreenTransitionShape for side 0 at 640 pixels wide."
+0x00844C64,AlliedScoreScreenTransitionSHP,?AlliedScoreScreenTransitionSHP@@3PBDB,"Inferred name. Points to ASCRTMD.SHP, loaded into SideScoreScreenTransitionShape for side 0 above 640 pixels wide."
+0x00844C68,AlliedScoreScreenAnim640SHP,?AlliedScoreScreenAnim640SHP@@3PBDB,"Inferred name. Points to ASCRASM.SHP, loaded into SideScoreScreenAnimShape for side 0 at 640 pixels wide."
+0x00844C6C,AlliedScoreScreenAnimSHP,?AlliedScoreScreenAnimSHP@@3PBDB,"Inferred name. Points to ASCRAMD.SHP, loaded into SideScoreScreenAnimShape for side 0 above 640 pixels wide."
+0x00844C70,SovietScoreScreenBackdrop640SHP,?SovietScoreScreenBackdrop640SHP@@3PBDB,"Inferred name. Points to SSCRBKSM.SHP, loaded into SideScoreScreenBackdropShape for side 1 at 640 pixels wide."
+0x00844C74,SovietScoreScreenBackdropSHP,?SovietScoreScreenBackdropSHP@@3PBDB,"Inferred name. Points to SSCRBKMD.SHP, loaded into SideScoreScreenBackdropShape for side 1 above 640 pixels wide."
+0x00844C78,SovietScoreScreenTransition640SHP,?SovietScoreScreenTransition640SHP@@3PBDB,"Inferred name. Points to SSCRTSM.SHP, loaded into SideScoreScreenTransitionShape for side 1 at 640 pixels wide."
+0x00844C7C,SovietScoreScreenTransitionSHP,?SovietScoreScreenTransitionSHP@@3PBDB,"Inferred name. Points to SSCRTMD.SHP, loaded into SideScoreScreenTransitionShape for side 1 above 640 pixels wide."
+0x00844C80,SovietScoreScreenAnim640SHP,?SovietScoreScreenAnim640SHP@@3PBDB,"Inferred name. Points to SSCRASM.SHP, loaded into SideScoreScreenAnimShape for side 1 at 640 pixels wide."
+0x00844C84,SovietScoreScreenAnimSHP,?SovietScoreScreenAnimSHP@@3PBDB,"Inferred name. Points to SSCRAMD.SHP, loaded into SideScoreScreenAnimShape for side 1 above 640 pixels wide."
+0x00844C88,YuriScoreScreenBackdrop640SHP,?YuriScoreScreenBackdrop640SHP@@3PBDB,"Inferred name. Points to SSCRBKSM.SHP, loaded into SideScoreScreenBackdropShape for side 2 at 640 pixels wide."
+0x00844C8C,YuriScoreScreenBackdropSHP,?YuriScoreScreenBackdropSHP@@3PBDB,"Inferred name. Points to SYCRBKMD.SHP, loaded into SideScoreScreenBackdropShape for side 2 above 640 pixels wide."
+0x00844C90,YuriScoreScreenTransition640SHP,?YuriScoreScreenTransition640SHP@@3PBDB,"Inferred name. Points to SSCRTSM.SHP, loaded into SideScoreScreenTransitionShape for side 2 at 640 pixels wide."
+0x00844C94,YuriScoreScreenTransitionSHP,?YuriScoreScreenTransitionSHP@@3PBDB,"Inferred name. Points to SYCRTMD.SHP, loaded into SideScoreScreenTransitionShape for side 2 above 640 pixels wide."
+0x00844C98,YuriScoreScreenAnim640SHP,?YuriScoreScreenAnim640SHP@@3PBDB,"Inferred name. Points to SSCRASM.SHP, loaded into SideScoreScreenAnimShape for side 2 at 640 pixels wide."
+0x00844C9C,YuriScoreScreenAnimSHP,?YuriScoreScreenAnimSHP@@3PBDB,"Inferred name. Points to SYCRAMD.SHP, loaded into SideScoreScreenAnimShape for side 2 above 640 pixels wide."
+0x00844CA0,AlliedMultiplayerScoreScreen640SHP,?AlliedMultiplayerScoreScreen640SHP@@3PBDB,"Inferred name. Points to MPASCRNS.SHP, loaded into MultiplayerScoreScreenBackdropShape for side 0 at 640 pixels wide."
+0x00844CA4,AlliedMultiplayerScoreScreenSHP,?AlliedMultiplayerScoreScreenSHP@@3PBDB,"Inferred name. Points to MPASCRNL.SHP, loaded into MultiplayerScoreScreenBackdropShape for side 0 above 640 pixels wide."
+0x00844CA8,SovietMultiplayerScoreScreen640SHP,?SovietMultiplayerScoreScreen640SHP@@3PBDB,"Inferred name. Points to MPSSCRNS.SHP, loaded into MultiplayerScoreScreenBackdropShape for side 1 at 640 pixels wide."
+0x00844CAC,SovietMultiplayerScoreScreenSHP,?SovietMultiplayerScoreScreenSHP@@3PBDB,"Inferred name. Points to MPSSCRNL.SHP, loaded into MultiplayerScoreScreenBackdropShape for side 1 above 640 pixels wide."
+0x00844CB0,YuriMultiplayerScoreScreen640SHP,?YuriMultiplayerScoreScreen640SHP@@3PBDB,"Inferred name. Points to MPSSCRNS.SHP, loaded into MultiplayerScoreScreenBackdropShape for side 2 at 640 pixels wide."
+0x00844CB4,YuriMultiplayerScoreScreenSHP,?YuriMultiplayerScoreScreenSHP@@3PBDB,"Inferred name. Points to MPYSCRNL.SHP, loaded into MultiplayerScoreScreenBackdropShape for side 2 above 640 pixels wide."
+0x00844CB8,FSAllied640SHP,?FSAllied640SHP@@3PBDB,"Inferred name. Points to FSASM.SHP, loaded into FSAlliedShape at 640 pixels wide."
+0x00844CC4,FSSoviet640SHP,?FSSoviet640SHP@@3PBDB,"Inferred name. Points to FSSSM.SHP, loaded into FSSovietShape at 640 pixels wide."
+0x00844CC8,FSSoviet2_640SHP,?FSSoviet2_640SHP@@3PBDB,"Inferred name. Points to FSSSM.SHP, which Load_Side_Animation_Shapes loads a second time right after FSSoviet640SHP."
+0x00844CCC,FSSoviet2SHP,?FSSoviet2SHP@@3PBDB,"Inferred name. Points to FSSLG.SHP, which Load_Side_Animation_Shapes loads a second time right after FSSovietSHP."
+0x00844CD0,FSBackdrop640SHP,?FSBackdrop640SHP@@3PBDB,"Inferred name. Points to FSBKGDSM.SHP, loaded into FSBackdropShape at 640 pixels wide."
+0x00844CD4,SmallButtonAnimSHP,?SmallButtonAnimSHP@@3PBDB,"Inferred name. Points to SDBTNANM.SHP, loaded into SmallButtonAnimShape."
+0x00844CD8,SidePanelButtonSHP,?SidePanelButtonSHP@@3PBDB,"Inferred name. Points to SDMPBTN.SHP, loaded into SidePanelButtonShape."
+0x00844CDC,SidePanelTopTransitionSHP,?SidePanelTopTransitionSHP@@3PBDB,"Inferred name. Points to SDWRNTMP.SHP, loaded into SidePanelTopTransitionShape."
+0x00844CE0,MainScreen640SHP,?MainScreen640SHP@@3PBDB,"Inferred name. Points to MNSCRNS.SHP, loaded into MainScreenShape640."
+0x00844CE4,MainScreenSHP,?MainScreenSHP@@3PBDB,"Inferred name. Points to MNSCRNL.SHP, loaded into MainScreenShape."
+0x00844CE8,SidePanelTopSHP,?SidePanelTopSHP@@3PBDB,"Inferred name. Points to SDTP.SHP, loaded into SidePanelTopShape."
+0x00844CEC,SidePanelTileSHP,?SidePanelTileSHP@@3PBDB,"Inferred name. Points to SDBTNBKGD.SHP, loaded into SidePanelTileShape."
+0x00844CF0,SidePanelBottomSHP,?SidePanelBottomSHP@@3PBDB,"Inferred name. Points to SDBTM.SHP, loaded into SidePanelBottomShape."
+0x00844CF4,LowerScreen640SHP,?LowerScreen640SHP@@3PBDB,"Inferred name. Points to LWSCRNS.SHP, loaded into LowerScreenShape640."
+0x00844CF8,LowerScreenSHP,?LowerScreenSHP@@3PBDB,"Inferred name. Points to LWSCRNL.SHP, loaded into LowerScreenShape."
+0x00844CFC,SideButtonSHP,?SideButtonSHP@@3PBDB,"Inferred name. Points to SIDEBTTN.SHP, loaded into SideButtonShape."
+0x00844D00,UIBackground640SHP,?UIBackground640SHP@@3PBDB,"Inferred name. Points to BKGDSM.SHP, loaded into UIBackgroundShape640."
+0x00844D04,UIBackground800SHP,?UIBackground800SHP@@3PBDB,"Inferred name. Points to BKGDMD.SHP, loaded into UIBackgroundShape800."
+0x00844D08,UIBackground1024SHP,?UIBackground1024SHP@@3PBDB,"Inferred name. Points to BKGDLG.SHP, loaded into UIBackgroundShape1024."
+0x00844D0C,CreditsTabSHP,?CreditsTabSHP@@3PBDB,"Inferred name. Points to CREDITS.SHP, loaded into CreditsTabShape."
+0x00844D10,RadarFrameSHP,?RadarFrameSHP@@3PBDB,"Inferred name. Points to TOP.SHP, loaded into RadarFrameShape."
+0x00844D14,RadarAnimSHP,?RadarAnimSHP@@3PBDB,"Inferred name. Points to RADAR.SHP, loaded into RadarAnimShape."
+0x00844D18,Side1SHP,?Side1SHP@@3PBDB,"Inferred name. Points to SIDE1.SHP, loaded into Side1Shape."
+0x00844D1C,Side2SHP,?Side2SHP@@3PBDB,"Inferred name. Points to SIDE2.SHP, loaded into Side2Shape."
+0x00844D20,Side2BSHP,?Side2BSHP@@3PBDB,"Inferred name. Points to SIDE2B.SHP, loaded into Side2BShape."
+0x00844D24,Side3SHP,?Side3SHP@@3PBDB,"Inferred name. Points to SIDE3.SHP, loaded into Side3Shape."
+0x00844D28,SideAddonSHP,?SideAddonSHP@@3PBDB,"Inferred name. Points to ADDON.SHP, loaded into SideAddonShape."
+0x00844D2C,CommandBarSpacerSHP,?CommandBarSpacerSHP@@3PBDB,"Inferred name. Points to LSPACER.SHP, loaded into CommandBarSpacerShape."
+0x00844D30,CommandBarThumbSHP,?CommandBarThumbSHP@@3PBDB,"Inferred name. Points to LENDCAP.SHP, loaded into CommandBarThumbShape."
+0x00844D34,CommandBarTileSHP,?CommandBarTileSHP@@3PBDB,"Inferred name. Points to BTTNBKGD.SHP, loaded into CommandBarTileShape."
+0x00844D38,CommandBarRightCapSHP,?CommandBarRightCapSHP@@3PBDB,"Inferred name. Points to RENDCAP.SHP, loaded into CommandBarRightCapShape."
+0x00844D3C,YuriUIBackground800SHP,?YuriUIBackground800SHP@@3PBDB,"Inferred name. Points to BKGDMDY.SHP, loaded into UIBackgroundShape800 for Yuri."
+0x00844D40,YuriUIBackground640SHP,?YuriUIBackground640SHP@@3PBDB,"Inferred name. Points to BKGDSMY.SHP, loaded into UIBackgroundShape640 for Yuri."
+0x00844D44,YuriUIBackground1024SHP,?YuriUIBackground1024SHP@@3PBDB,"Inferred name. Points to BKGDLGY.SHP, loaded into UIBackgroundShape1024 for Yuri."
+0x00844D48,YuriRadarAnimSHP,?YuriRadarAnimSHP@@3PBDB,"Inferred name. Points to RADARY.SHP, loaded into RadarAnimShape for Yuri."
+0x00844D4C,FSAlliedSHP,?FSAlliedSHP@@3PBDB,"Inferred name. Points to FSALG.SHP, loaded into FSAlliedShape above 640 pixels wide."
+0x00844D50,FSAlliedPAL,?FSAlliedPAL@@3PBDB,"Inferred name. Points to FSALG.PAL, loaded into FSAlliedPalette."
+0x00844D54,FSSovietSHP,?FSSovietSHP@@3PBDB,"Inferred name. Points to FSSLG.SHP, loaded into FSSovietShape above 640 pixels wide."
+0x00844D58,FSSovietPAL,?FSSovietPAL@@3PBDB,"Inferred name. Points to FSSLG.PAL, loaded into FSSovietPalette."
+0x00844D5C,FSBackdropSHP,?FSBackdropSHP@@3PBDB,"Inferred name. Points to FSBKGDLG.SHP, loaded into FSBackdropShape above 640 pixels wide."
+0x00844D60,FSBackdropPAL,?FSBackdropPAL@@3PBDB,"Inferred name. Points to FSBKGDLG.PAL, loaded into FSBackdropPalette."
+0x00844D64,CustomizeBattleBackdropSHP,?CustomizeBattleBackdropSHP@@3PBDB,"Inferred name. Points to MnScrnLCustomizeBattle.shp, loaded into CustomizeBattleBackdropShape."
+0x00844D68,CustomizeBattlePAL,?CustomizeBattlePAL@@3PBDB,"Inferred name. Points to MnScrnLCustomizeBattle.PAL, loaded into CustomizeBattlePalette."
+0x00844D6C,CoopGameSetupBackdropSHP,?CoopGameSetupBackdropSHP@@3PBDB,"Inferred name. Points to MnScrnLCoopGameSetup.shp, loaded into CoopGameSetupBackdropShape."
+0x00844D70,CoopGameSetupPAL,?CoopGameSetupPAL@@3PBDB,"Inferred name. Points to MnScrnLCoopGameSetup.PAL, loaded into CoopGameSetupPalette."
+0x00844D74,CustomMatchLobbyBackdropSHP,?CustomMatchLobbyBackdropSHP@@3PBDB,"Inferred name. Points to MnScrnLCustomMatchLobby.shp, loaded into CustomMatchLobbyBackdropShape."
+0x00844D78,CustomMatchLobbyPAL,?CustomMatchLobbyPAL@@3PBDB,"Inferred name. Points to MnScrnLCustomMatchLobby.pal, loaded into CustomMatchLobbyPalette."
+0x00844D7C,MyInformationBackdropSHP,?MyInformationBackdropSHP@@3PBDB,"Inferred name. Points to MnScrnLMyInformation.shp, loaded into MyInformationBackdropShape."
+0x00844D80,MyInformationPAL,?MyInformationPAL@@3PBDB,"Inferred name. Points to MnScrnLMyInformation.PAL, loaded into MyInformationPalette."
+0x00844D84,MultiplaySelectionBackdropSHP,?MultiplaySelectionBackdropSHP@@3PBDB,"Inferred name. Points to MultiplaySelection.shp, loaded into MultiplaySelectionBackdropShape."
+0x00844D88,MultiplaySelectionPAL,?MultiplaySelectionPAL@@3PBDB,"Inferred name. Points to MultiplaySelection.PAL, loaded into MultiplaySelectionPalette."
+0x00844D8C,LoginScreenBackdropSHP,?LoginScreenBackdropSHP@@3PBDB,"Inferred name. Points to LoginScreen.shp, loaded into LoginScreenBackdropShape."
+0x00844D90,LoginScreenPAL,?LoginScreenPAL@@3PBDB,"Inferred name. Points to LoginScreen.PAL, loaded into LoginScreenPalette."
+0x00844D94,RegistrationScreenBackdropSHP,?RegistrationScreenBackdropSHP@@3PBDB,"Inferred name. Points to RegistrationScreen.shp, loaded into RegistrationScreenBackdropShape."
+0x00844D98,RegistrationScreenPAL,?RegistrationScreenPAL@@3PBDB,"Inferred name. Points to RegistrationScreen.PAL, loaded into RegistrationScreenPalette."
+0x00844D9C,NewNickBackdropSHP,?NewNickBackdropSHP@@3PBDB,"Inferred name. Points to NewNick2.shp, loaded into NewNickBackdropShape."
+0x00844DA0,NewNickPAL,?NewNickPAL@@3PBDB,"Inferred name. Points to NewNick2.PAL, loaded into NewNickPalette."
+0x00844DA4,BuddyListBackdropSHP,?BuddyListBackdropSHP@@3PBDB,"Inferred name. Points to BuddyList.shp, loaded into BuddyListBackdropShape."
+0x00844DA8,BuddyListPAL,?BuddyListPAL@@3PBDB,"Inferred name. Points to BuddyList.PAL, loaded into BuddyListPalette."
+0x00844DAC,QuickMatchBackdropSHP,?QuickMatchBackdropSHP@@3PBDB,"Inferred name. Points to quickmatch.shp, loaded into QuickMatchBackdropShape."
+0x00844DB0,QuickMatchPAL,?QuickMatchPAL@@3PBDB,"Inferred name. Points to quickmatch.PAL, loaded into QuickMatchPalette."
+0x00844DB4,AutoLoginQueryBackdropSHP,?AutoLoginQueryBackdropSHP@@3PBDB,"Inferred name. Points to AutoLoginQuery.shp, loaded into AutoLoginQueryBackdropShape."
+0x00844DB8,AutoLoginQueryPAL,?AutoLoginQueryPAL@@3PBDB,"Inferred name. Points to AutoLoginQuery.PAL, loaded into AutoLoginQueryPalette."
+0x00844DBC,WOLOptionsBackdropSHP,?WOLOptionsBackdropSHP@@3PBDB,"Inferred name. Points to WOLOptions.shp, loaded into WOLOptionsBackdropShape."
+0x00844DC0,WOLOptionsPAL,?WOLOptionsPAL@@3PBDB,"Inferred name. Points to WOLOptions.PAL, loaded into WOLOptionsPalette."
+0x00844DC4,WOLSoundOptionsBackdropSHP,?WOLSoundOptionsBackdropSHP@@3PBDB,"Inferred name. Points to WOLSoundOptions.shp, loaded into WOLSoundOptionsBackdropShape."
+0x00844DC8,WOLSoundOptionsPAL,?WOLSoundOptionsPAL@@3PBDB,"Inferred name. Points to WOLSoundOptions.PAL, loaded into WOLSoundOptionsPalette."
+0x00884DFC,GameRA2Mix,?GameRA2Mix@@3PAVMixFileClass@@A,TibSun GameMix. Init_Bootstrap_Mixfiles opens RA2.MIX here.
+0x00884E3C,ConquerRA2Mix,?ConquerRA2Mix@@3PAVMixFileClass@@A,TibSun ConquerMix. Init_Secondary_Mixfiles opens CONQUER.MIX here.
+0x00884E4C,BaseCacheMix,?BaseCacheMix@@3PAVMixFileClass@@A,TibSun CacheMix. Init_Bootstrap_Mixfiles opens CACHE.MIX here.
+0x00884E68,SideMix,?SideMix@@3PAVMixFileClass@@A,Inferred name. Released with SideCMix and SideNCMix when a side is prepared. Nothing assigns it.
+0x0089E9B0,LastChatPollSecond,?LastChatPollSecond@@3JA,Inferred name. The second in which the online chat and net utility messages were last pumped.
+0x008A39FC,EventNumberThisFrame,?EventNumberThisFrame@@3EA,Inferred name. Next_Frame_Event_Number returns it and counts it up.
+0x008B3E94,GadgetUnderMouse,?GadgetUnderMouse@@3PAVGadgetClass@@A,Inferred name. The gadget last found at the mouse; it gets OnMouseLeave when another one is found.
+0x008B40E0,Magenta_Color,?Magenta_Color@@3VRGBClass@@A,"Inferred name. Initialized to 255,0,255 after Standard_Blue_Color."
+0x00A83CD4,Neutral_Gray_Color,?Neutral_Gray_Color@@3VRGBClass@@A,"Inferred name. Initialized to 127,127,127 between BlackColor and WhiteColor."
+0x00ABF00C,CacheTreeRoot,_CacheTreeRoot,"Inferred name. The root of the tree that CacheTree_Find, CacheTree_Insert and CacheTree_Clear work on."
+0x00AC48F0,TheSchemeLibrary,?TheSchemeLibrary@@3PAVSchemeLibrary@@A,Inferred name. The SchemeLibrary object that Library creates on first use.
+0x00B0B800,SoundControlsReady,?SoundControlsReady@@3_NA,Inferred name. Set once the sound dialog is filled in; slider messages before that are ignored.
+0x00B72D0C,OpenWebBrowser,?OpenWebBrowser@@3PAVWebBrowser@@A,Inferred name. The browser shown by the web page dialog; Is_Web_Browser_Visible tests it.
+0x00B7801C,IPXMalformedPacketReceived,?IPXMalformedPacketReceived@@3_NA,Inferred name. Set when IPXInterfaceClass throws away a packet that fails its CRC check.
+0x00B78124,UDPBadPacketSeen,?UDPBadPacketSeen@@3_NA,Inferred name. Set when UDPInterfaceClass throws away a packet that fails its CRC check.
+0x0070B280,TechnoClass::Apply_Rock,?Apply_Rock@TechnoClass@@UAEXABVCoord@@M_N@Z,"Inferred name. Tilts a voxel object away from a coordinate by force, distance and weight. Bullets, explosions and ParasiteClass call it."

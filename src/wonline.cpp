@@ -7283,9 +7283,9 @@ void __fastcall Set_Match_State(int a, int b, int c);
 void __fastcall PregameSetup(void);
 char WestwoodOnline_Clan1_Players[132];
 char WestwoodOnline_Clan2_Players[132];
-extern int DAT_00841F34;
-extern int DAT_00841F38;
-extern int DAT_00841F3C;
+extern int AlternateSendPort;
+extern int AlternateListenPort;
+extern int PacketRouterLocalPort;
 
 extern long prev_stat;
 void __fastcall SendPublicGameopts(char const * text);
@@ -7885,13 +7885,13 @@ class CreateGameDialogControl : public WonlineStringDialogControl
 {
 	public:
 		CreateGameDialogControl(bool limit_resolution, bool observer)
-			: Flag10(false), Flag11(false), Flag12(limit_resolution), Flag13(observer) {}
+			: Tournament(false), BattleClan(false), LimitResolution(limit_resolution), Observer(observer) {}
 		virtual ~CreateGameDialogControl(void) {}
 
-		bool Flag10;
-		bool Flag11;
-		bool Flag12;
-		bool Flag13;
+		bool Tournament;
+		bool BattleClan;
+		bool LimitResolution;
+		bool Observer;
 };
 
 BOOL CALLBACK WOL_New_Game_Dialog_Proc(HWND, UINT, WPARAM, LPARAM);
@@ -7966,10 +7966,10 @@ bool __fastcall Host_Game(void)
 		else channel.tournament = 1;
 		channel.reserved |= 0x800;
 	} else {
-		channel.tournament = control.Flag10;
-		if (control.Flag11) channel.reserved |= 0x100;
-		Session.WOLLimitResolution = control.Flag12;
-		if (control.Flag12) channel.reserved |= Options.ScreenWidth == 800 ? 0x400 : 0x200;
+		channel.tournament = control.Tournament;
+		if (control.BattleClan) channel.reserved |= 0x100;
+		Session.WOLLimitResolution = control.LimitResolution;
+		if (control.LimitResolution) channel.reserved |= Options.ScreenWidth == 800 ? 0x400 : 0x200;
 	}
 	channel.reserved += g_CurrentLobby;
 	Leave_Channel(WOL_WAIT_CHANNEL_LEAVE | WOL_WAIT_IDLE, false);
@@ -8001,7 +8001,7 @@ bool __fastcall Host_Game(void)
 	who->Slot.Status = 1;
 	who->Slot.SpectatorFlag = 0;
 	LobbyObserverSlot = 7;
-	Game::ObserverMode = control.Flag13;
+	Game::ObserverMode = control.Observer;
 	Update_Observer_Buttons(0);
 	if (Game::ObserverMode) {
 		LobbyObserverSlot = 0;
@@ -9175,20 +9175,20 @@ BOOL CALLBACK WOL_New_Game_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 				case IDC_NEWGAME_TOURNAMENT:
 					if (SendDlgItemMessage(window, IDC_NEWGAME_TOURNAMENT, BM_GETCHECK, 0, 0) == BST_CHECKED) {
 						SendDlgItemMessage(window, IDC_NEWGAME_BATTLECLAN, BM_SETCHECK, BST_UNCHECKED, 0);
-						control->Flag11 = false;
-						control->Flag10 = true;
+						control->BattleClan = false;
+						control->Tournament = true;
 					} else {
-						control->Flag10 = false;
+						control->Tournament = false;
 					}
 					return FALSE;
 
 				case IDC_NEWGAME_BATTLECLAN:
 					if (SendDlgItemMessage(window, IDC_NEWGAME_BATTLECLAN, BM_GETCHECK, 0, 0) == BST_CHECKED) {
 						SendDlgItemMessage(window, IDC_NEWGAME_TOURNAMENT, BM_SETCHECK, BST_UNCHECKED, 0);
-						control->Flag11 = true;
-						control->Flag10 = false;
+						control->BattleClan = true;
+						control->Tournament = false;
 					} else {
-						control->Flag11 = false;
+						control->BattleClan = false;
 					}
 					return FALSE;
 
@@ -9216,11 +9216,11 @@ BOOL CALLBACK WOL_New_Game_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 					return FALSE;
 
 				case IDC_LIMITRES:
-					control->Flag12 = SendMessage((HWND)lparam, BM_GETCHECK, 0, 0) == BST_CHECKED;
+					control->LimitResolution = SendMessage((HWND)lparam, BM_GETCHECK, 0, 0) == BST_CHECKED;
 					return FALSE;
 
 				case IDC_OBSERVE:
-					control->Flag13 = SendMessage((HWND)lparam, BM_GETCHECK, 0, 0) == BST_CHECKED;
+					control->Observer = SendMessage((HWND)lparam, BM_GETCHECK, 0, 0) == BST_CHECKED;
 					return FALSE;
 
 			}
@@ -9234,17 +9234,17 @@ BOOL CALLBACK WOL_New_Game_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 				SendMessage(edit, OD_SETTEXT, 0, (LPARAM)"");
 				SendDlgItemMessage(window, IDC_WOL_PASSWORD, EM_LIMITTEXT, 8, 0);
 				Focus_Dialog_Item(window, IDC_WOL_PASSWORD);
-				CheckDlgButton(window, IDC_NEWGAME_TOURNAMENT, control->Flag10 != 0);
-				CheckDlgButton(window, IDC_NEWGAME_BATTLECLAN, control->Flag11 != 0);
+				CheckDlgButton(window, IDC_NEWGAME_TOURNAMENT, control->Tournament != 0);
+				CheckDlgButton(window, IDC_NEWGAME_BATTLECLAN, control->BattleClan != 0);
 				if (!(Session.Type == GAME_INTERNET && Session.WOLWelcomeChoice == 3) && g_OwnSquadID < 1) {
 					EnableWindow(GetDlgItem(window, IDC_NEWGAME_BATTLECLAN), FALSE);
 				}
 				HWND box = GetDlgItem(window, IDC_LIMITRES);
 				bool big = Options.ScreenWidth >= 0x400;
 				EnableWindow(box, !big);
-				SendMessage(box, BM_SETCHECK, (control->Flag12 && !big) ? 1 : 0, 0);
+				SendMessage(box, BM_SETCHECK, (control->LimitResolution && !big) ? 1 : 0, 0);
 				HWND box2 = GetDlgItem(window, IDC_OBSERVE);
-				SendMessage(box2, BM_SETCHECK, control->Flag13 != 0, 0);
+				SendMessage(box2, BM_SETCHECK, control->Observer != 0, 0);
 			}
 			break;
 
@@ -9885,7 +9885,6 @@ namespace Game { extern int ObserverMode; }
 #include "progress.h"
 extern bool LocalPlayerHasMap;
 
-extern char DAT_0084ACE0[];
 wchar_t *__fastcall Player_Info_Tooltip(wchar_t const *name);
 int __fastcall Side_Combo_Player(int id);
 wchar_t const *__fastcall Side_Name(int side);
@@ -12181,9 +12180,9 @@ void Start_Game_Now(void)
 	memset(Session.ConnectionStats, 0, sizeof(Session.ConnectionStats));
 	UDPInterfaceClass::UDPListenPort = 1234;
 	Options.GameSpeed = Session.Options.GameSpeed;
-	DAT_00841F34 = 1235;
-	DAT_00841F38 = 1236;
-	DAT_00841F3C = 1237;
+	AlternateSendPort = 1235;
+	AlternateListenPort = 1236;
+	PacketRouterLocalPort = 1237;
 	Frame = 0;
 	if (Session.UsePacketRouter) {
 		OwnerTalk.Wait_For_Router_Shutdown(2000, true);
@@ -13087,9 +13086,9 @@ void Start_Test_Game(void)
 	memset(Session.ConnectionStats, 0, sizeof(Session.ConnectionStats));
 	UDPInterfaceClass::UDPListenPort = 1234;
 	Options.GameSpeed = Session.Options.GameSpeed;
-	DAT_00841F34 = 1235;
-	DAT_00841F38 = 1236;
-	DAT_00841F3C = 1237;
+	AlternateSendPort = 1235;
+	AlternateListenPort = 1236;
+	PacketRouterLocalPort = 1237;
 	Frame = 0;
 	WestwoodOnline_Clan1_Players[0] = 0;
 	WestwoodOnline_Clan2_Players[0] = 0;

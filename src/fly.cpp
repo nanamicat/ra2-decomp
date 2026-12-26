@@ -70,9 +70,9 @@
 // SYNTHETIC: GAMEMD 0x004CC980 SYMBOL
 // _$E52
 
-extern int const DAT_007E89D8 = 16;
-extern int const DAT_007E89DC = 16;
-extern int const DAT_007E89E0 = 6;
+extern int const DropshipClimbRate = 16;
+extern int const DropshipDescentRate = 16;
+extern int const DropshipSlowDescentRate = 6;
 
 // FUNCTION: GAMEMD 0x004CC9A0
 FlyLocomotionClass::FlyLocomotionClass(void) :

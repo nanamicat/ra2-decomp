@@ -2992,7 +2992,7 @@ void Tactical::Draw_Waypoints(bool inshroud)
 	memcpy(table + 1, saved_colors, sizeof(saved_colors));
 }
 
-extern int const DAT_007F4294 = 3;
+extern int const OccupierMarkerSize = 3;
 
 // FUNCTION: GAMEMD 0x006DB210
 void Tactical::Debug_Draw_Occupier_Links(void)

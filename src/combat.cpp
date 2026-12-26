@@ -331,10 +331,10 @@ int __fastcall Explosion_Damage(
 							dir = dir.Normalize() * 10.0f;
 							tcoord += Coord(dir.X, dir.Y, dir.Z);
 
-							techno->vt_entry_3D8(
+							techno->Apply_Rock(
 								tcoord, (float)force, false);
 						} else if (warhead->SpreadFactor > 0.0f) {
-							techno->vt_entry_3D8(
+							techno->Apply_Rock(
 								coord, (float)force, false);
 						}
 					}

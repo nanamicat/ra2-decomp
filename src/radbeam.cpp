@@ -142,8 +142,8 @@ RadBeam::RadBeam(int type) :
 	TargetLocation(0, 0, 0),
 	Period(0),
 	Amplitude(0),
-	unknown_48(0),
-	unknown_50(0),
+	DriftScale(0),
+	Drift(0),
 	FrameStep(1),
 	IsContinuous(false),
 	Frame(0),
@@ -188,15 +188,15 @@ void RadBeam::Set_Amplitude(double amplitude)
 }
 
 // FUNCTION: GAMEMD 0x00659510
-void RadBeam::FUN_00659510(double value)
+void RadBeam::Set_Drift_Scale(double scale)
 {
-	unknown_48 = value;
+	DriftScale = scale;
 }
 
 // FUNCTION: GAMEMD 0x00659530
-void RadBeam::FUN_00659530(int value)
+void RadBeam::Set_Drift(int drift)
 {
-	unknown_50 = value;
+	Drift = drift;
 }
 
 // FUNCTION: GAMEMD 0x00659540
@@ -233,10 +233,7 @@ void RadBeam::Set_Segment_Length(int value)
 #include "dsurface.h"
 #include "_rect.h"
 
-extern const double DAT_007F04C0;
-extern const double DAT_007E2800;
 extern double DegreesToRadians;
-extern const double DAT_007E1738;
 
 // FUNCTION: GAMEMD 0x00659590
 void RadBeam::Draw_Line(Coord const & from, Coord const & to, short color)
@@ -385,7 +382,7 @@ void RadBeam::Update_Swing(void)
 		phase = period - (Frame * 2) % period;
 	}
 	CurrentAmplitude = phase / (double)period * Amplitude;
-	Delta = Delta + AnotherLocation * (int)(unknown_50 * Frame * unknown_48);
+	Delta = Delta + AnotherLocation * (int)(Drift * Frame * DriftScale);
 	int squared_length = Delta.X * Delta.X + Delta.Y * Delta.Y + Delta.Z * Delta.Z;
 	Length = fastmath::sqrt(squared_length);
 	SegmentCount = (int)(Length / SegmentLength);

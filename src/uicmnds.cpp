@@ -483,7 +483,7 @@ void Center_On_Base(void)
 		}
 	}
 place:
-	Coord base = PlayerPtr->FUN_0050DF30();
+	Coord base = PlayerPtr->Center_Of_Base();
 	if (!(base == COORD_NONE) && !(base == CELL_CENTER_COORD)) {
 		other = base;
 	}

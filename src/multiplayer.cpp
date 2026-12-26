@@ -625,7 +625,7 @@ bool MultiplayerGameMode::SpawnBaseUnits(HouseClass * house, unsigned unused)
 	if (type != NULL) {
 		UnitClass * unit = new UnitClass(type, house);
 		if (unit != NULL) {
-			if (unit->Unlimbo(house->FUN_0050DF30())) {
+			if (unit->Unlimbo(house->Center_Of_Base())) {
 				return(true);
 			}
 			if (Scan_Place_Object(unit, house->Get_Base_Center(), 1)) {

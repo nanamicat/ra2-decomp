@@ -260,15 +260,15 @@ void Main_Options_Dialog(void)
 namespace UI {
 	int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 }
-char const * DAT_0082A248[3] = {
+char const * Main_Options_Detail_Level_Labels[3] = {
 	"TXT_LOW", "TXT_MEDIUM", "TXT_HIGH"
 };
 
-char const * DAT_0082A254[3] = {
+char const * Main_Options_Difficulty_Labels[3] = {
 	"TXT_EASY", "TXT_NORMAL", "TXT_HARD"
 };
 
-char const * DAT_0082A260[7] = {
+char const * Main_Options_Scroll_Speed_Labels[7] = {
 	"TXT_SLOWEST", "TXT_SLOWER", "TXT_SLOW", "TXT_MEDIUM", "TXT_FAST", "TXT_FASTER", "TXT_FASTEST"
 };
 
@@ -331,13 +331,13 @@ BOOL CALLBACK Main_Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 					if ((HWND)lparam == GetDlgItem(window, IDC_DETAIL_LEVEL_SLIDER)) {
 						int detail = index;
 						if (index) detail = 2;
-						name = DAT_0082A248[detail];
+						name = Main_Options_Detail_Level_Labels[detail];
 						handle = GetDlgItem(window, IDC_DETAIL_LEVEL_LABEL);
 					} else if ((HWND)lparam == GetDlgItem(window, IDC_DIFFICULTY_SLIDER)) {
-						name = DAT_0082A254[index];
+						name = Main_Options_Difficulty_Labels[index];
 						handle = GetDlgItem(window, IDC_DIFFICULTY_LABEL);
 					} else if ((HWND)lparam == GetDlgItem(window, IDC_SCROLL_SPEED_SLIDER)) {
-						name = DAT_0082A260[index];
+						name = Main_Options_Scroll_Speed_Labels[index];
 						handle = GetDlgItem(window, IDC_SCROLL_SPEED_LABEL);
 					} else if ((HWND)lparam == GetDlgItem(window, IDC_MUSIC_VOLUME)) {
 						if (_initialized) Options.Set_Score_Volume(SendMessage((HWND)lparam, TBM_GETPOS, 0, 0) * 0.1, true);

@@ -859,7 +859,7 @@ int TechnoClass::Time_To_Build(void) const
 			naval = type->Naval;
 		}
 	}
-	int count = House->FUN_00500910(Fetch_RTTI(), naval);
+	int count = House->Count_Factories(Fetch_RTTI(), naval);
 	float multiple = Rule->MultipleFactory;
 	if (multiple > 0.0f && count - 1 > 0) {
 		for (int i = count - 1; i > 0; i--) {
@@ -3657,13 +3657,13 @@ void TechnoClass::CreateRadBeams(int spread)
 			beam->Set_Color(color);
 			int period = NonCriticalRandomNumber(5, 20);
 			int amplitude = NonCriticalRandomNumber(100, 500);
-			int end = NonCriticalRandomNumber(0, 20);
+			int drift = NonCriticalRandomNumber(0, 20);
 			beam->Set_Source(source);
 			beam->Set_Target(dest);
 			beam->Set_Period(period);
 			beam->Set_Amplitude(amplitude);
-			beam->FUN_00659510(0.0);
-			beam->FUN_00659530(end);
+			beam->Set_Drift_Scale(0.0);
+			beam->Set_Drift(drift);
 			if (longest <= period) longest = period;
 		}
 	}
@@ -4589,7 +4589,7 @@ bool TechnoClass::Can_Deploy_Now(void) const
 
 	switch (Fetch_RTTI()) {
 		case RTTI_BUILDING:
-			return(((BuildingClass const *)this)->Class->FUN_00465D30());
+			return(((BuildingClass const *)this)->Class->Is_Deployable());
 		case RTTI_UNIT: {
 			UnitClass const * unit = (UnitClass const *)this;
 			if (IsUnderEMP() || unit->CurrentTube >= TUBE_FIRST) return(false);
@@ -5437,8 +5437,8 @@ bool TechnoClass::Was_Z_Fudge_Bridge(void) const
 
 int const TechnoClass::BodyShape[FACING_COUNT * 4] = {28,27,26,25,24,23,22,21,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1,0,31,30,29};
 
-extern int const DAT_007F4910 = 7;
-extern int const DAT_007F4914 = 16;
+extern int const FirstFudgeBridgeTile = 7;
+extern int const LastFudgeBridgeTile = 16;
 
 // FUNCTION: GAMEMD 0x00703E70
 int TechnoClass::Get_Z_Fudge_Column(void) const
@@ -7823,7 +7823,7 @@ void TechnoClass::RemoveSight(bool incremental, bool flag, bool use_house, House
 }
 
 // FUNCTION: GAMEMD 0x0070B280
-void TechnoClass::vt_entry_3D8(Coord const & coord, float force, bool flag)
+void TechnoClass::Apply_Rock(Coord const & coord, float force, bool flag)
 {
 	if (Techno_Type_Class()->Voxel.VoxLib != NULL && !Techno_Type_Class()->Voxel.VoxLib->Load_Failed()) {
 		Coord pos = PositionCoord;
@@ -8510,7 +8510,7 @@ int TechnoClass::Apparent_Brightness(int brightness) const
 	return(brightness);
 }
 
-extern int const DAT_007F492C = -20;
+extern int const SubterraneanHeight = -20;
 
 // FUNCTION: GAMEMD 0x0070D1D0
 bool TechnoClass::Is_Radar_Visible(DetectedType & detected) const

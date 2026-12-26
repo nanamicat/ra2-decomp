@@ -777,7 +777,7 @@ void Selection::Set_Long_Description(void)
 }
 
 // FUNCTION: GAMEMD 0x0076ECD0
-void __fastcall FUN_0076ECD0(rc_ptr<Campaign> * campaign, int theater)
+void __fastcall WDT_Present_Campaign(rc_ptr<Campaign> * campaign, int theater)
 {
 	Keyboard->Clear();
 	Selection sel(*campaign, theater);

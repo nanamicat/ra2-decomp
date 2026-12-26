@@ -131,9 +131,9 @@ ThreatType __fastcall Quarry_To_Threat(QuarryType quarry);
 DynamicVectorClass<HouseClass::BuildChoiceClass *> HouseClass::BuildChoice;
 
 extern int const DAT_007EA778 = 100;
-extern int const DAT_007EA77C = 3000;
-extern int const DAT_007EA780 = 25;
-extern int const DAT_007EA784 = 30;
+extern int const MinNavalWaterZoneSize = 3000;
+extern int const NavalYardSearchRadius = 25;
+extern int const NavalYardMaxCells = 30;
 extern int const DAT_007EA788 = 3;
 extern int const DAT_007EA78C = 6;
 
@@ -708,8 +708,8 @@ LONG STDMETHODCALLTYPE HouseClass::Apparent_Category_Power(CategoryType category
 CellStruct STDMETHODCALLTYPE HouseClass::Base_Center(void)
 {
 	Cell cell;
-	cell.X = FUN_0050DF30().X / CELL_LEPTON_W;
-	cell.Y = FUN_0050DF30().Y / CELL_LEPTON_H;
+	cell.X = Center_Of_Base().X / CELL_LEPTON_W;
+	cell.Y = Center_Of_Base().Y / CELL_LEPTON_H;
 	return((CellStruct &)cell);
 }
 
@@ -717,8 +717,8 @@ CellStruct STDMETHODCALLTYPE HouseClass::Base_Center(void)
 CellStruct STDMETHODCALLTYPE HouseClass::Apparent_Base_Center(void)
 {
 	Cell cell;
-	cell.X = FUN_0050DF30().X / CELL_LEPTON_W;
-	cell.Y = FUN_0050DF30().Y / CELL_LEPTON_H;
+	cell.X = Center_Of_Base().X / CELL_LEPTON_W;
+	cell.Y = Center_Of_Base().Y / CELL_LEPTON_H;
 	return((CellStruct &)cell);
 }
 
@@ -2100,7 +2100,7 @@ void HouseClass::Defend_Against_Super(SuperClass * super, Cell const * cell)
 {
 	if (!Class->IsMultiplayPassive && !IsHuman && super != NULL && super->Class->AIDefendAgainst) {
 		CellClass * target = &Map[*cell];
-		if (FUN_0050DF30().Distance_To(target->Center_Coord()) > Rule->AISuperDefenseDistance) return;
+		if (Center_Of_Base().Distance_To(target->Center_Coord()) > Rule->AISuperDefenseDistance) return;
 		int probability = Rule->AISuperDefenseProbability[Difficulty];
 		if (Random_Pick(0, 99) > probability) return;
 
@@ -2971,7 +2971,7 @@ void HouseClass::Recalc_Center(void)
 			for (index = 0; index < bcount; index++) {
 				BuildingClass const * b = Buildings[index];
 				if (b != NULL && !b->IsInLimbo && b->Strength > 0) {
-					radius += FUN_0050DF30().Distance_To(b->Center_Coord());
+					radius += Center_Of_Base().Distance_To(b->Center_Coord());
 				}
 			}
 			Radius = MAX(radius / count, 2 * CELL_LEPTON_W);
@@ -2998,7 +2998,7 @@ int HouseClass::Expert_AI(void)
 {
 	if (PickEnemyTimer == 0) {
 		if (Enemy == HOUSE_NONE && Session.Type != GAME_NORMAL && !Class->IsMultiplayPassive) {
-			Coord center = FUN_0050DF30();
+			Coord center = Center_Of_Base();
 			if (center != COORD_NONE) {
 				int close = INT_MAX;
 				HouseClass * enemy = NULL;
@@ -3006,7 +3006,7 @@ int HouseClass::Expert_AI(void)
 				for (HousesType house = HOUSE_FIRST; house < Houses.Count(); house++) {
 					HouseClass * h = Houses[house];
 					if (h != this && !h->Class->IsMultiplayPassive && !h->IsDefeated) {
-						int value = (FUN_0050DF30() - center).Length();
+						int value = (Center_Of_Base() - center).Length();
 						if (value < close) {
 							enemy = h;
 							close = value;
@@ -3816,11 +3816,11 @@ ZoneType HouseClass::Which_Zone(Coord const & coord) const
 {
 	if (coord == COORD_NONE) return(ZONE_NONE);
 
-	int distance = Distance(FUN_0050DF30(), coord);
+	int distance = Distance(Center_Of_Base(), coord);
 	if (distance <= Radius) return(ZONE_CORE);
 	if (distance > Radius*4) return(ZONE_NONE);
 
-	Dir256 facing = Direction(FUN_0050DF30(), coord).As_Dir256();
+	Dir256 facing = Direction(Center_Of_Base(), coord).As_Dir256();
 	if (facing > DIR_NE && facing < DIR_NW) return(ZONE_NORTH);
 	if (facing > DIR_SW && facing < DIR_SE) return(ZONE_SOUTH);
 	if (facing > DIR_NE || facing >= DIR_SE) return(ZONE_WEST);
@@ -3848,16 +3848,16 @@ Cell HouseClass::Zone_Cell(ZoneType zone) const
 			return(Get_Base_Center());
 
 		case ZONE_NORTH:
-			return(Coord(Move_Coord(FUN_0050DF30(), DIR_N, Radius * 3)).As_Cell());
+			return(Coord(Move_Coord(Center_Of_Base(), DIR_N, Radius * 3)).As_Cell());
 
 		case ZONE_EAST:
-			return(Coord(Move_Coord(FUN_0050DF30(), DIR_E, Radius * 3)).As_Cell());
+			return(Coord(Move_Coord(Center_Of_Base(), DIR_E, Radius * 3)).As_Cell());
 
 		case ZONE_WEST:
-			return(Coord(Move_Coord(FUN_0050DF30(), DIR_W, Radius * 3)).As_Cell());
+			return(Coord(Move_Coord(Center_Of_Base(), DIR_W, Radius * 3)).As_Cell());
 
 		case ZONE_SOUTH:
-			return(Coord(Move_Coord(FUN_0050DF30(), DIR_S, Radius * 3)).As_Cell());
+			return(Coord(Move_Coord(Center_Of_Base(), DIR_S, Radius * 3)).As_Cell());
 
 		default:
 			break;
@@ -3989,7 +3989,7 @@ void HouseClass::Set_Factory(FactoryClass * factory, RTTIType rtti, bool naval, 
 }
 
 // FUNCTION: GAMEMD 0x00500910
-int HouseClass::FUN_00500910(RTTIType rtti, bool naval) const
+int HouseClass::Count_Factories(RTTIType rtti, bool naval) const
 {
 	int const * ptr;
 
@@ -4114,7 +4114,7 @@ void HouseClass::Read_INI(CCINIClass const & ini)
 	Control.Edge = ini.Get_SourceType(name, "Edge", SOURCE_NONE);
 	Scheme = ini.Get_Scheme_Index(name, "Color", Scheme);
 
-	FUN_0050B840();
+	Update_Remap_Color();
 	Update_Laser_Color();
 
 	AIGeneral = NULL;
@@ -4454,34 +4454,34 @@ Cell HouseClass::Random_Cell_In_Zone(ZoneType zone) const
 
 	switch (zone) {
 		case ZONE_CORE:
-			coord = Coord_Scatter(FUN_0050DF30(), Random_Pick(0, radius), true);
+			coord = Coord_Scatter(Center_Of_Base(), Random_Pick(0, radius), true);
 			break;
 
 		case ZONE_NORTH: {
 			int distance = Random_Pick(radius, maxdist);
 			DirType dir(Scen->RandomNumber);
-			coord = Move_Coord(FUN_0050DF30(), Rotate_Back(dir, DIR_W << 8, 0), distance);
+			coord = Move_Coord(Center_Of_Base(), Rotate_Back(dir, DIR_W << 8, 0), distance);
 			break;
 		}
 
 		case ZONE_EAST: {
 			int distance = Random_Pick(radius, maxdist);
 			DirType dir(Scen->RandomNumber);
-			coord = Move_Coord(FUN_0050DF30(), Rotate_Back(dir, DIR_S << 8, DIR_E << 8), distance);
+			coord = Move_Coord(Center_Of_Base(), Rotate_Back(dir, DIR_S << 8, DIR_E << 8), distance);
 			break;
 		}
 
 		case ZONE_SOUTH: {
 			int distance = Random_Pick(radius, maxdist);
 			DirType dir(Scen->RandomNumber);
-			coord = Move_Coord(FUN_0050DF30(), Rotate_Back(dir, DIR_E << 8, DIR_S << 8), distance);
+			coord = Move_Coord(Center_Of_Base(), Rotate_Back(dir, DIR_E << 8, DIR_S << 8), distance);
 			break;
 		}
 
 		case ZONE_WEST: {
 			int distance = Random_Pick(radius, maxdist);
 			DirType dir(Scen->RandomNumber);
-			coord = Move_Coord(FUN_0050DF30(), Rotate_Back(dir, 0, DIR_W << 8), distance);
+			coord = Move_Coord(Center_Of_Base(), Rotate_Back(dir, 0, DIR_W << 8), distance);
 			break;
 		}
 	}
@@ -5955,7 +5955,7 @@ Cell HouseClass::Where_To_Place_Building(BuildingTypeClass *buildingtype, int (*
 		if (!buildingtype->IsCloakGenerator) {
 			score = func(*this, cell, i, context);
 		} else {
-			score = i + 1000 * (FUN_0050DF30() - Coord(cell)).Length();
+			score = i + 1000 * (Center_Of_Base() - Coord(cell)).Length();
 		}
 		ranking.Add_Index(score, cell);
 	}
@@ -6033,7 +6033,7 @@ Cell HouseClass::Where_To_Place_Building(BuildingTypeClass *buildingtype, int (*
 
 					if (Map.Is_Area_Available(rect, HeapID)) {
 						if (buildingtype->Legal_Placement(pos, this)) {
-							if (abs(base_height - Map[pos].Height) < 3 && FUN_0050B760(buildingtype, pos)) {
+							if (abs(base_height - Map[pos].Height) < 3 && Can_Build_At(buildingtype, pos)) {
 								return(pos);
 							}
 						}
@@ -7531,7 +7531,7 @@ void HouseClass::AISupers(void)
 }
 
 // FUNCTION: GAMEMD 0x0050B370
-bool HouseClass::FUN_0050B370(TechnoTypeClass const * type)
+bool HouseClass::Build_Limit_Met(TechnoTypeClass const * type)
 {
 	if (type == NULL) {
 		return(true);
@@ -7648,7 +7648,7 @@ bool HouseClass::Is_Human_Player(void) const
 }
 
 // FUNCTION: GAMEMD 0x0050B760
-bool HouseClass::FUN_0050B760(BuildingTypeClass const * type, Cell const & cell)
+bool HouseClass::Can_Build_At(BuildingTypeClass const * type, Cell const & cell)
 {
 	if (Session.Type == GAME_NORMAL) {
 		return(true);
@@ -7670,7 +7670,7 @@ bool HouseClass::FUN_0050B760(BuildingTypeClass const * type, Cell const & cell)
 }
 
 // FUNCTION: GAMEMD 0x0050B840
-void HouseClass::FUN_0050B840(void)
+void HouseClass::Update_Remap_Color(void)
 {
 	if (Scheme < 0) {
 		Scheme = 5;
@@ -8502,7 +8502,7 @@ Cell HouseClass::Get_Base_Center(void) const
 }
 
 // FUNCTION: GAMEMD 0x0050DF30
-Coord HouseClass::FUN_0050DF30(void) const
+Coord HouseClass::Center_Of_Base(void) const
 {
 	Cell base;
 	base = Get_Base_Center();

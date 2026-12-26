@@ -2020,7 +2020,7 @@ void Reset_Ping_Counters(void)
 	TournamentPingTimeout = 0;
 }
 
-extern unsigned char DAT_00A8F900;
+extern bool GameStatisticsPacketSent;
 void __fastcall Destroy_Connection(int id, int error);
 extern char g_GameServerHost[];
 
@@ -2186,7 +2186,7 @@ void __fastcall Kick_Player_Now(ConnManClass *net, int kickee, FrameSyncStruct *
 
 	Houses[id]->LostConnection = true;
 
-	if (CountAliveTeams(Houses[id]) == 1 && Session.Type == GAME_INTERNET && !DAT_00A8F900) {
+	if (CountAliveTeams(Houses[id]) == 1 && Session.Type == GAME_INTERNET && !GameStatisticsPacketSent) {
 		Register_Game_End_Time();
 		ConnectionLost = true;
 		if (!spamkick) {
@@ -2741,12 +2741,12 @@ int __fastcall Execute_DoList(int max_houses, HousesType base_house, ConnManClas
 
 						if (CountAliveTeams(quithptr) == 1 &&
 							Session.Type == GAME_INTERNET &&
-							!DAT_00A8F900) {
+							!GameStatisticsPacketSent) {
 							Session.SawGameCompletion = true;
 							Register_Game_End_Time();
 							Send_Statistics_Packet(false);
 						}
-						if (Session.Type == GAME_INTERNET && !DAT_00A8F900 && PlayerPtr != NULL && PlayerPtr == quithptr) {
+						if (Session.Type == GAME_INTERNET && !GameStatisticsPacketSent && PlayerPtr != NULL && PlayerPtr == quithptr) {
 							DebugString("Sending game results because I quit, but didn't see completion");
 							Send_Statistics_Packet(false);
 						}

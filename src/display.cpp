@@ -1866,8 +1866,8 @@ void DisplayClass::Compute_Start_Pos(void)
 	if (num != 0) {
 		coord /= num;
 	} else {
-		coord.X = PlayerPtr->FUN_0050DF30().X;
-		coord.Y = PlayerPtr->FUN_0050DF30().Y;
+		coord.X = PlayerPtr->Center_Of_Base().X;
+		coord.Y = PlayerPtr->Center_Of_Base().Y;
 	}
 
 	Scen->Views[0] = Scen->Views[1] = Scen->Views[2] = Scen->Views[3] = Cell(coord);

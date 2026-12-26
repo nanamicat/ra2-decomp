@@ -100,8 +100,8 @@ void Game_Options_Dialog(void)
 
 void Game_Options_On_INITDIALOG(HWND window);
 
-extern char const * DAT_00822730[];
-char const * DAT_00823FD4[4] = {
+extern char const * Game_Speed_Labels[];
+char const * Connection_Labels[4] = {
 	"TXT_WORST_CONNECTION", "TXT_POOR_CONNECTION", "TXT_GOOD_CONNECTION", "TXT_BEST_CONNECTION"
 };
 namespace Game { namespace Network { extern int Tournament; } }
@@ -256,10 +256,10 @@ BOOL CALLBACK Game_Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam,
 				char const * textid;
 
 				if ((HWND)lparam == GetDlgItem(window, IDC_GAME_SPEED_SLIDER)) {
-					textid = DAT_00822730[pos];
+					textid = Game_Speed_Labels[pos];
 					handle = GetDlgItem(window, IDC_GAME_SPEED_LABEL);
 				} else if ((HWND)lparam == GetDlgItem(window, IDC_CTRLWOL_CONNECTION)) {
-					textid = DAT_00823FD4[pos];
+					textid = Connection_Labels[pos];
 					handle = GetDlgItem(window, IDC_SCROLL_SPEED_LABEL);
 				} else {
 					break;

@@ -114,8 +114,6 @@ void __fastcall Set_Mission_Score_Number(HWND dialog, int id, int value)
 
 AudioController SinglePlayerScoreScreenSound;
 int SinglePlayerScoreScreenSoundReady;
-extern HouseClass ** DAT_00A8022C;
-extern int DAT_00A80238;
 
 // FUNCTION: GAMEMD 0x006C8FF0
 int CALLBACK Score_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)

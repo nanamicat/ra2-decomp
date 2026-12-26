@@ -376,7 +376,7 @@ void AircraftClass::Draw_Rotors(Point2D const & xy, Rect const & cliprect) const
 }
 
 // FUNCTION: GAMEMD 0x00414A20
-bool AircraftClass::FUN_00414A20(MissionType mission) const
+bool AircraftClass::Is_Mission_Allowed(MissionType mission) const
 {
 	switch (mission) {
 		case MISSION_RETREAT:

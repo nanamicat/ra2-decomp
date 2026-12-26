@@ -357,7 +357,7 @@ namespace CopyProtection { void ShutDown(void); }
 extern MixFileClass * MultiMDMix;
 extern MixFileClass * MultiMix;
 extern MixFileClass * GameMDMix;
-extern MixFileClass * DAT_00884DFC;
+extern MixFileClass * GameRA2Mix;
 extern MixFileClass * LanguageMix;
 extern MixFileClass * LanguageMDMix;
 void Mono_Window_Shutdown(void);
@@ -973,18 +973,18 @@ struct VirtualObject { virtual ~VirtualObject(); };
 extern VirtualObject * DAT_00884E30;
 extern MixFileClass * MainMix;
 extern MixFileClass * ConquerMDMix;
-extern MixFileClass * DAT_00884E3C;
+extern MixFileClass * ConquerRA2Mix;
 extern MixFileClass * CameoMDMix;
 extern MixFileClass * CameoMix;
 extern MixFileClass * CacheMDMix;
-extern MixFileClass * DAT_00884E4C;
+extern MixFileClass * BaseCacheMix;
 extern MixFileClass * LocalMDMix;
 extern MixFileClass * LocalMix;
 extern MixFileClass * NeutralMDMix;
 extern MixFileClass * NeutralMix;
 extern MixFileClass * MapsMDMix;
 extern MixFileClass * MapsMix;
-extern MixFileClass * DAT_00884E68;
+extern MixFileClass * SideMix;
 extern VirtualObject * DAT_00884E6C;
 extern MixFileClass * SideCMDMix;
 extern MixFileClass * SideCMix;
@@ -1213,9 +1213,9 @@ void __cdecl Prog_End(void)
 		delete MainMix;
 		MainMix = NULL;
 	}
-	if (DAT_00884E3C != NULL) {
-		delete DAT_00884E3C;
-		DAT_00884E3C = NULL;
+	if (ConquerRA2Mix != NULL) {
+		delete ConquerRA2Mix;
+		ConquerRA2Mix = NULL;
 	}
 	if (ConquerMDMix != NULL) {
 		delete ConquerMDMix;
@@ -1233,9 +1233,9 @@ void __cdecl Prog_End(void)
 		delete ExpandMix[0];
 		ExpandMix.Delete_Index(0);
 	}
-	if (DAT_00884E4C != NULL) {
-		delete DAT_00884E4C;
-		DAT_00884E4C = NULL;
+	if (BaseCacheMix != NULL) {
+		delete BaseCacheMix;
+		BaseCacheMix = NULL;
 	}
 	if (CacheMDMix != NULL) {
 		delete CacheMDMix;
@@ -1257,9 +1257,9 @@ void __cdecl Prog_End(void)
 		delete NeutralMDMix;
 		NeutralMDMix = NULL;
 	}
-	if (DAT_00884E68 != NULL) {
-		delete DAT_00884E68;
-		DAT_00884E68 = NULL;
+	if (SideMix != NULL) {
+		delete SideMix;
+		SideMix = NULL;
 	}
 	if (DAT_00884E6C != NULL) {
 		delete DAT_00884E6C;
@@ -1297,9 +1297,9 @@ void __cdecl Prog_End(void)
 		delete SideNCMix;
 		SideNCMix = NULL;
 	}
-	if (DAT_00884DFC != NULL) {
-		delete DAT_00884DFC;
-		DAT_00884DFC = NULL;
+	if (GameRA2Mix != NULL) {
+		delete GameRA2Mix;
+		GameRA2Mix = NULL;
 	}
 	if (GameMDMix != NULL) {
 		delete GameMDMix;

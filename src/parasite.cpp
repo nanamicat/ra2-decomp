@@ -373,7 +373,7 @@ void ParasiteClass::AI(void)
 		int side = Scen->RandomNumber(0, 1) ? -2 : 2;
 		double rad = dir.As_Radian();
 		Coord pushed((int)(fastmath::cos(rad) * side + coord.X), (int)(coord.Y - fastmath::sin(rad) * side), coord.Z);
-		Victim->vt_entry_3D8(pushed, 1.5f, false);
+		Victim->Apply_Rock(pushed, 1.5f, false);
 		damage = weapon->Attack;
 		Victim->Take_Damage(damage, 0, warhead, Owner, false, true, NULL);
 	}

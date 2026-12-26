@@ -130,7 +130,7 @@ bool FactoryClass::Set(TechnoTypeClass const & object, HouseClass & house, bool 
 		Abandon();
 	}
 	if (object.Fetch_RTTI() != RTTI_BUILDINGTYPE && (Is_Building() || QueuedObjects.Count() > 0 || Is_Suspended()) && !resume) {
-		if (QueuedObjects.Count() < Rule->MaximumQueuedObjects && !House->FUN_0050B370(&object)) {
+		if (QueuedObjects.Count() < Rule->MaximumQueuedObjects && !House->Build_Limit_Met(&object)) {
 			QueuedObjects.Add(&object);
 			return(true);
 		}

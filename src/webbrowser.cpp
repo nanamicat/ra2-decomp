@@ -65,7 +65,7 @@ int __fastcall StoreLogin(char const * login, char const * password, bool plain,
 void __fastcall Set_Skip_Draw(HWND dialog, bool value);
 extern Wstring g_NickName;
 extern Wstring g_LoginPassword;
-WebBrowser *DAT_00B72D0C;
+WebBrowser *OpenWebBrowser;
 namespace OwnerDraw { void Display_Dialog(HWND window); }
 namespace UI {
 	int __fastcall StandardWndProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
@@ -446,14 +446,14 @@ void __fastcall Do_Web_Page_Dialog(const char *page)
 			browser->Browser->AllowPageCertification(TRUE);
 		}
 	}
-	DAT_00B72D0C = browser;
+	OpenWebBrowser = browser;
 	if (browser) {
 		if (browser->Show_Page((char *)page)) {
 			while (!quit && !UI::Updated()) {
 			}
 		}
-		DAT_00B72D0C->Release();
-		DAT_00B72D0C = NULL;
+		OpenWebBrowser->Release();
+		OpenWebBrowser = NULL;
 	}
 	UI::EndDialog(dialog);
 }
@@ -461,7 +461,7 @@ void __fastcall Do_Web_Page_Dialog(const char *page)
 // FUNCTION: GAMEMD 0x00774070
 bool __fastcall Is_Web_Browser_Visible(void)
 {
-	WebBrowser *browser = DAT_00B72D0C;
+	WebBrowser *browser = OpenWebBrowser;
 	return browser && browser->Browser && browser->Visible;
 }
 

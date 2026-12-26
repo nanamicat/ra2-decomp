@@ -349,7 +349,7 @@ bool Is_Mountain_Or_Inland_Map(int value)
 }
 
 // FUNCTION: GAMEMD 0x0058BD60
-bool FUN_0058BD60(int value)
+bool Is_Inland_Or_Mountain_Map_Alt(int value)
 {
 	return value == 3 || value == 4;
 }
@@ -4853,7 +4853,7 @@ void MapGeneratorClass::Seed_Land_Type1(void)
 	}
 }
 
-extern int const DAT_007ED738 = 100;
+extern int const RMGLandType2MaximumTries = 100;
 
 extern double const RMGLandType2MinimumFraction = 0.15;
 extern double const RMGLandType2MaximumFraction = 0.2;
@@ -8641,7 +8641,7 @@ bool MapGeneratorClass::Find_Dirt_Road_Tile(FacingType facing,Cell const &target
 	}
 }
 
-extern int const DAT_007ED840 = 8;
+extern int const RMGLightDistance = 8;
 
 // FUNCTION: GAMEMD 0x005A91E0
 void MapGeneratorClass::Generate_Lights(void)

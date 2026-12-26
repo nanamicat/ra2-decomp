@@ -279,7 +279,7 @@ class BuildingClass : public TechnoClass
 		void EmptyBunker(void);
 		TechnoTypeClass const * Get_Secret_Production(void) const;
 		bool IsAbsorbAllowed(void) const;
-		bool FUN_004598D0(void) const;
+		bool Reserves_Base_Area(void) const;
 		bool Has_Free_Exit_Cell(void) const;
 		void Update_Radar_Spied(void);
 		void Spied_By(HouseClass * house);

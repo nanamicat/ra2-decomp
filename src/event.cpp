@@ -133,16 +133,16 @@ char const * EventClass::EventNames[LAST_EVENT] = {
 	"ALLCHEER", "ABANDON_ALL",
 };
 
-int DAT_008209D8 = -1;
-unsigned char DAT_008A39FC;
+int LastEventNumberFrame = -1;
+unsigned char EventNumberThisFrame;
 
 // FUNCTION: GAMEMD 0x004C6570
-unsigned char FUN_004C6570(void)
+unsigned char Next_Frame_Event_Number(void)
 {
-	if (Frame != DAT_008209D8) {
-		DAT_008A39FC = 0;
+	if (Frame != LastEventNumberFrame) {
+		EventNumberThisFrame = 0;
 	}
-	return DAT_008A39FC++;
+	return EventNumberThisFrame++;
 }
 
 // FUNCTION: GAMEMD 0x004C65A0
@@ -879,7 +879,7 @@ void EventClass::Execute(void)
 			DebugString("Processing ABOUTTOEXIT event on frame %d\n", ::Frame);
 			if (Session.Am_I_Master()) {
 				OutList.Add(EventClass(PlayerPtr->HeapID, EXIT));
-				Session.unknown_3078 = true;
+				Session.IsExitQueued = true;
 			}
 			Session.IsChangingMaster = true;
 			index = OwnerTalk.Update_Master();

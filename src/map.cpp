@@ -3033,7 +3033,7 @@ bool MapClass::Base_Region(Cell const & cell, HousesType & house, ZoneType & zon
 		for (int index = HOUSE_FIRST; index < Houses.Count(); index++) {
 			HouseClass * h = Houses[index];
 
-			if (h && !h->IsDefeated && h->FUN_0050DF30() != COORD_NONE) {
+			if (h && !h->IsDefeated && h->Center_Of_Base() != COORD_NONE) {
 				zone = h->Which_Zone(cell);
 				if (zone != ZONE_NONE) {
 					house = h->Class->House;

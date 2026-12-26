@@ -877,7 +877,7 @@ void __fastcall Set_Chat_Auto_Reply(bool a, wchar_t const * text);
 void Planning_Reset_State(void);
 void Show_Who_Was_Responsible(void);
 extern unsigned char DAT_008A00A0;
-extern int DAT_00825C84;
+extern int SelectGameProtocol;
 
 static void Cheat_Disable(void)
 {
@@ -1282,7 +1282,7 @@ restart:
 									DebugString("Return from WOL to play a %d player game\n", Session.Players.Count());
 									if (success) {
 										process = false;
-										DAT_00825C84 = 2;
+										SelectGameProtocol = 2;
 									} else {
 										Session.Type = GAME_NORMAL;
 										selection = 0x12;
@@ -1292,7 +1292,7 @@ restart:
 										}
 
 										PacketTransport = NULL;
-										DAT_00825C84 = -1;
+										SelectGameProtocol = -1;
 									}
 									break;
 
@@ -1729,7 +1729,7 @@ bool Start_Network_Session(void)
 	PacketTransport->Start_Listening();
 
 	memset(Session.PlayerPorts, 0, sizeof(Session.PlayerPorts));
-	Session.unknown_3078 = false;
+	Session.IsExitQueued = false;
 	Session.PortProbeDue = false;
 	Session.PacketRouterPort = 0;
 	Session.unknown_306E = 0;
@@ -2078,9 +2078,9 @@ bool Init_Expansion_Files(void)
 }
 
 extern MFCD * GameMDMix;
-extern MFCD * DAT_00884DFC;
+extern MFCD * GameRA2Mix;
 extern MFCD * CacheMDMix;
-extern MFCD * DAT_00884E4C;
+extern MFCD * BaseCacheMix;
 extern MFCD * LocalMDMix;
 extern MFCD * LocalMix;
 
@@ -2110,8 +2110,8 @@ bool Init_Bootstrap_Mixfiles(void)
 	if (GameMDMix == NULL) {
 		return(false);
 	}
-	DAT_00884DFC = new MFCD("RA2.MIX", &FastKey);
-	if (DAT_00884DFC == NULL) {
+	GameRA2Mix = new MFCD("RA2.MIX", &FastKey);
+	if (GameRA2Mix == NULL) {
 		return(false);
 	}
 
@@ -2122,8 +2122,8 @@ bool Init_Bootstrap_Mixfiles(void)
 	}
 
 	DebugStringNoPrefix(" CACHE.MIX");
-	DAT_00884E4C = new MFCD("CACHE.MIX", &FastKey);
-	if ((DAT_00884E4C == NULL) || (MFCD::Cache("CACHE.MIX") == false)) {
+	BaseCacheMix = new MFCD("CACHE.MIX", &FastKey);
+	if ((BaseCacheMix == NULL) || (MFCD::Cache("CACHE.MIX") == false)) {
 		return(false);
 	}
 
@@ -2143,7 +2143,7 @@ bool Init_Bootstrap_Mixfiles(void)
 }
 
 extern MFCD * ConquerMDMix;
-extern MFCD * DAT_00884E3C;
+extern MFCD * ConquerRA2Mix;
 extern MFCD * CameoMDMix;
 extern MFCD * CameoMix;
 extern MFCD * GenericMDMix;
@@ -2197,10 +2197,10 @@ bool Init_Secondary_Mixfiles(void)
 	IsoGenericMix = new MFCD("ISOGEN.MIX", &FastKey);
 
 	if (CCFileClass("CONQUER.MIX").Is_Available()) {
-		DAT_00884E3C = new MFCD("CONQUER.MIX", &FastKey);
+		ConquerRA2Mix = new MFCD("CONQUER.MIX", &FastKey);
 	}
 	DebugStringNoPrefix(" CONQUER.MIX");
-	if (DAT_00884E3C == NULL) return false;
+	if (ConquerRA2Mix == NULL) return false;
 	if (CCFileClass("CAMEOMD.MIX").Is_Available()) {
 		CameoMDMix = new MFCD("CAMEOMD.MIX", &FastKey);
 	}
@@ -2467,7 +2467,7 @@ bool Init_Bulk_Data(void)
 	if (ConquerMDMix == NULL || !ConquerMDMix->Cache()) {
 		return(false);
 	}
-	if (DAT_00884E3C == NULL || !DAT_00884E3C->Cache()) {
+	if (ConquerRA2Mix == NULL || !ConquerRA2Mix->Cache()) {
 		return(false);
 	}
 	if (CameoMDMix == NULL || !CameoMDMix->Cache()) {
@@ -4769,7 +4769,7 @@ bool Load_Neutral_Mix(void)
 	return true;
 }
 
-extern MFCD * DAT_00884E68;
+extern MFCD * SideMix;
 extern MFCD * SideCMDMix;
 extern MFCD * SideCMix;
 extern MFCD * SideNCMix;
@@ -4802,10 +4802,10 @@ bool __fastcall Prep_For_Side(int side)
 	}
 	DebugString("Preparing Mixfiles for Side %02d.\n", disk);
 
-	if (DAT_00884E68 != NULL) {
-		DebugString("     Releasing %s\n", DAT_00884E68->Filename);
-		delete DAT_00884E68;
-		DAT_00884E68 = NULL;
+	if (SideMix != NULL) {
+		DebugString("     Releasing %s\n", SideMix->Filename);
+		delete SideMix;
+		SideMix = NULL;
 	}
 	if (SideCMix != NULL) {
 		DebugString("     Releasing %s\n", SideCMix->Filename);
@@ -5935,6 +5935,6 @@ int SovietSelectVoc = -1;
 int AlliedSelectVoc = -1;
 int BootCampSelectVoc = -1;
 int LastMovieSelection = -1;
-int DAT_00825C84 = -1;
+int SelectGameProtocol = -1;
 int LastTauntTime = -1;
 int PerformanceProfile = -1;
