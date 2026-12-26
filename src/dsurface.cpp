@@ -3019,20 +3019,20 @@ int Init_Direct3D(void)
 	int value;
 
 	result = Direct3D2Object->CreateDevice(IID_IDirect3DHALDevice, surface, &Direct3DDevice);
-	if (result != D3D_OK) goto done;
+	if (result != D3D_OK) return(result);
 
 	if (Check_Direct3D_Caps() != 0) return(-1);
 
 	result = Direct3D2Object->CreateViewport(&Direct3DViewport, NULL);
-	if (result != D3D_OK) goto done;
+	if (result != D3D_OK) return(result);
 
 	result = Direct3DDevice->AddViewport(Direct3DViewport);
-	if (result != D3D_OK) goto done;
+	if (result != D3D_OK) return(result);
 
 	{
 		SurfaceDesc desc;
 		result = surface->GetSurfaceDesc(&desc);
-		if (result != DD_OK) goto done;
+		if (result != DD_OK) return(result);
 
 		memset(&viewport, 0, sizeof(viewport));
 		viewport.dwSize = sizeof(viewport);
@@ -3043,10 +3043,10 @@ int Init_Direct3D(void)
 		viewport.dvMaxZ = 1.0f;
 	}
 	result = Direct3DViewport->SetViewport2(&viewport);
-	if (result != D3D_OK) goto done;
+	if (result != D3D_OK) return(result);
 
 	result = Direct3DDevice->SetCurrentViewport(Direct3DViewport);
-	if (result != D3D_OK) goto done;
+	if (result != D3D_OK) return(result);
 
 	RadialTexture = new Texture3D(256, 256, 0);
 	if (RadialTexture != NULL) {
@@ -3078,12 +3078,11 @@ int Init_Direct3D(void)
 				if (Direct3DZBuffer == NULL || TextureCache == NULL) return(-1);
 				return(0);
 			}
-			goto done;
+			return(result);
 		}
 		return(2);
 	}
 	return(1);
-done:
 	return(result);
 }
 

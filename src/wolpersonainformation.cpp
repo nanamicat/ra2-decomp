@@ -810,10 +810,7 @@ void PlayerProfile::PopulateDialog(HWND dialog, Wstring const * name, bool updat
 			UpdateDate.str, UpdateTime.str);
 		item = GetDlgItem(dialog, IDC_PERSONA_UPDATED);
 		SendMessageA(item, OD_SETTEXTW, 0, (LPARAM)text);
-		goto update_done;
-	}
-
-	{
+	} else {
 		wchar_t const * blank = StringTable::LoadString(
 			"GUI:Blank", NULL,
 			"D:\\ra2mdpost\\WOLPersonaInformation.cpp", 0x3F2);
@@ -821,7 +818,6 @@ void PlayerProfile::PopulateDialog(HWND dialog, Wstring const * name, bool updat
 		SendMessageA(item, OD_SETTEXTW, 0, (LPARAM)blank);
 	}
 
-update_done:
 	if (text) {
 		delete [] text;
 	}

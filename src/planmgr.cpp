@@ -1004,7 +1004,7 @@ int PlanningNodeClass::Node_Color(void)
 		int count = PlanningBranches.Count();
 		for (int i = 0; i < count; i++) {
 			if (PlanningBranches[i]->Get_Color() == result)
-				goto done;
+				return result;
 		}
 		if (count == 0) {
 			PlanningTokenClass * token = owner->Get_Planning_Token();
@@ -1017,7 +1017,6 @@ int PlanningNodeClass::Node_Color(void)
 		}
 		result = Color;
 	}
-done:
 	return result;
 }
 

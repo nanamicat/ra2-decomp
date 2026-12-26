@@ -4008,17 +4008,10 @@ void __fastcall Refill_Slot_Combos(HWND dialog)
 				AddEntry(combo, text, node);
 			}
 			if (wcscmp(text, Narrow_To_Wide(Session.Handle)) != 0) {
-				if (i < limit) {
-					if (capped && i == LobbyObserverSlot) {
-						int count = Scenario_Slot_Limit(Session.Options.ScenarioIndex);
-						if (i >= count) {
-							goto openDone;
-						}
-					}
+				if (i < limit && (!capped || i != LobbyObserverSlot || i < Scenario_Slot_Limit(Session.Options.ScenarioIndex))) {
 #line 5479 "D:\\ra2mdpost\\netshare.cpp"
 					AddEntry(combo, StringTable::LoadString("GUI:Open", NULL, __FILE__, __LINE__), LobbyOpenEntry);
 				}
-openDone:
 				if (i == LobbyObserverSlot) {
 #line 5489 "D:\\ra2mdpost\\netshare.cpp"
 					AddEntry(combo, StringTable::LoadString("GUI:OpenObserver", NULL, __FILE__, __LINE__), LobbyObserverEntry);

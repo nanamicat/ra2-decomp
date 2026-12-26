@@ -6442,23 +6442,24 @@ void HouseClass::Calculate_Enemy_Predictions(void)
 	int range;
 	int range2;
 	int range3;
-	int total;
+	int total = 0;
 
-	if (Enemy == HOUSE_NONE) goto fallback;
+	if (Enemy != HOUSE_NONE) {
+		enemy = Houses[Enemy];
+		air = enemy->TotalOwnedAircraftCost + 3000;
+		armor = enemy->TotalOwnedVehicleCost + 3000;
+		infantry = enemy->TotalOwnedInfantryCost + 3000;
 
-	enemy = Houses[Enemy];
-	air = enemy->TotalOwnedAircraftCost + 3000;
-	armor = enemy->TotalOwnedVehicleCost + 3000;
-	infantry = enemy->TotalOwnedInfantryCost + 3000;
+		range = (int)((Rule->AIForcePredictionFudge[Difficulty] / 100.0f) * air);
+		air += Scen->RandomNumber(-range, range);
+		range2 = (int)((Rule->AIForcePredictionFudge[Difficulty] / 100.0f) * armor);
+		armor += Scen->RandomNumber(-range2, range2);
+		range3 = (int)((Rule->AIForcePredictionFudge[Difficulty] / 100.0f) * infantry);
+		infantry += Scen->RandomNumber(-range3, range3);
+		total = air + armor + infantry;
+	}
 
-	range = (int)((Rule->AIForcePredictionFudge[Difficulty] / 100.0f) * air);
-	air += Scen->RandomNumber(-range, range);
-	range2 = (int)((Rule->AIForcePredictionFudge[Difficulty] / 100.0f) * armor);
-	armor += Scen->RandomNumber(-range2, range2);
-	range3 = (int)((Rule->AIForcePredictionFudge[Difficulty] / 100.0f) * infantry);
-	infantry += Scen->RandomNumber(-range3, range3);
-	if ((total = air + armor + infantry) <= 0) {
-fallback:
+	if (total <= 0) {
 		EnemyInfantryForcePrediction = 0.33f;
 		EnemyAirForcePrediction = 0.33f;
 		EnemyArmorForcePrediction = 0.33f;

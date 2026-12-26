@@ -1160,10 +1160,7 @@ bool TeamClass::Coordinate_Regroup(void)
 		if (_Is_It_Playing(unit)) {
 			TeamMissionType action = Script->Get_Current_Mission().Mission;
 			int stray = (action == TMISSION_MOVE_TO_BASE_FRONT || action == TMISSION_MOVE_TO_ENEMY_APPROACH) ? Rule->RelaxedStray : Rule->StrayDistance;
-			if (unit->Distance(Zone) > stray) {
-				if (unit->Mission == MISSION_GUARD_AREA && unit->TarCom != NULL) {
-					goto hold;
-				}
+			if (unit->Distance(Zone) > stray && (unit->Mission != MISSION_GUARD_AREA || unit->TarCom == NULL)) {
 				if (unit->NavCom == NULL) {
 					retval = false;
 					unit->QueueMission(MISSION_MOVE, false);
@@ -1171,7 +1168,6 @@ bool TeamClass::Coordinate_Regroup(void)
 					unit->Assign_Destination(&Map[dest]);
 				}
 			} else {
-hold:
 				if (unit->Mission != MISSION_GUARD_AREA) {
 					unit->QueueMission(MISSION_GUARD, false);
 					unit->Assign_Destination(NULL);

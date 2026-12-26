@@ -1452,10 +1452,12 @@ ConvertClass *Get_Static_Drawer(HWND dialog, HWND control)
 		}
 	}
 	if (type == IDD_SINGLE_PLAYER_SCORE) {
-		goto typed;
+		if (id == IDC_SCORE_MOVIE) {
+			return Get_Side_Score_Screen_Converter();
+		}
+		return drawer;
 	}
 	if (type == IDD_CAMPAIGN_END_SCORE) {
-typed:
 		if (id == IDC_SCORE_MOVIE) {
 			return Get_Side_Score_Screen_Converter();
 		}
@@ -1539,21 +1541,20 @@ SHPStruct *Control_Animation_Shape(HWND dialog, HWND control, bool &allocated)
 		}
 	}
 	if (type == IDD_SINGLE_PLAYER_SCORE) {
-		goto typed;
-	}
-	if (type == IDD_CAMPAIGN_END_SCORE) {
-typed:
 		if (id == IDC_SCORE_MOVIE) {
 			return SideScoreScreenAnimShape;
 		}
-		goto done;
+	}
+	if (type == IDD_CAMPAIGN_END_SCORE) {
+		if (id == IDC_SCORE_MOVIE) {
+			return SideScoreScreenAnimShape;
+		}
 	}
 	if (type == IDD_WOL_WAITING) {
 		if (id == IDC_WAIT_ANIMATION) {
 			return WaitCyloAnimShape;
 		}
 	}
-done:
 	return NULL;
 }
 

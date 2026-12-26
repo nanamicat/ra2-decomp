@@ -204,7 +204,7 @@ int IPXConnClass::Send_To(char *buf, int buflen, IPXAddressClass *address,
 		case -3:
 		case -2:
 		case -1:
-			goto none;
+			break;
 		default:
 			if (index == 0 && Session.ViaPacketRouter) {
 				if (Session.PacketRouterPort) {
@@ -221,7 +221,6 @@ int IPXConnClass::Send_To(char *buf, int buflen, IPXAddressClass *address,
 			}
 			break;
 		}
-		none:;
 	}
 
 	if (PacketTransport) {

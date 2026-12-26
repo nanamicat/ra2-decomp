@@ -8086,19 +8086,17 @@ void BuildingClass::Cloaking_AI(bool fast)
 // FUNCTION: GAMEMD 0x004555D0
 bool BuildingClass::IsPowerOnline(void) const
 {
-	if (!IsOn && Overpowerers.Count() < 2) goto off;
-	if ((int)EMPLockRemaining > 0) goto off;
-	if (Strength == 0) goto off;
-	if (Class->IsPowered && Class->Drain > 0 && House->Power_Fraction() < 1.0 && Overpowerers.Count() < 2) goto off;
-	if (Class->PoweredSpecial) {
-		HouseClass * house = House;
-		if ((int)house->PowerBlackoutTimer != 0 || house->IsBeingDrained) goto off;
+	if ((!IsOn && Overpowerers.Count() < 2) ||
+		(int)EMPLockRemaining > 0 ||
+		Strength == 0 ||
+		(Class->IsPowered && Class->Drain > 0 && House->Power_Fraction() < 1.0 && Overpowerers.Count() < 2) ||
+		(Class->PoweredSpecial && ((int)House->PowerBlackoutTimer != 0 || House->IsBeingDrained)) ||
+		(Class->NeedsEngineer && !HasEngineer) ||
+		Get_Mission() == MISSION_CONSTRUCTION ||
+		Get_Mission() == MISSION_DECONSTRUCTION) {
+		return false;
 	}
-	if (Class->NeedsEngineer && !HasEngineer) goto off;
-	if (Get_Mission() == MISSION_CONSTRUCTION) goto off;
-	if (Get_Mission() != MISSION_DECONSTRUCTION) return true;
-off:
-	return false;
+	return true;
 }
 
 // FUNCTION: GAMEMD 0x004556D0

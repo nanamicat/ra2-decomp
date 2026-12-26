@@ -2513,21 +2513,14 @@ void FootClass::AI(void)
 				return;
 			}
 			UnitClass * unit = (this == NULL) ? NULL : (RTTI == RTTI_UNIT) ? (UnitClass *)this : NULL;
-			if ((Locomotion->Is_Moving_Now() && !IsWarpingIn()) || (TarCom != NULL && Techno_Type_Class()->HoverAttack && unit != NULL && !unit->Is_Deployed())) {
-				if (Frame % Techno_Type_Class()->WalkRate == 0 && !IsBeingWarpedOut() && !IsWarpingIn() && !IsAttackedByLocomotor) {
-					TotalFramesWalked++;
-					goto walked;
-				}
-			}
-			if (Techno_Type_Class()->IdleRate != 0 && !Locomotion->Is_Moving_Now() && Frame % Techno_Type_Class()->IdleRate == 0 && !IsBeingWarpedOut() && !IsWarpingIn() && !IsAttackedByLocomotor) {
+			if (((Locomotion->Is_Moving_Now() && !IsWarpingIn()) || (TarCom != NULL && Techno_Type_Class()->HoverAttack && unit != NULL && !unit->Is_Deployed())) && Frame % Techno_Type_Class()->WalkRate == 0 && !IsBeingWarpedOut() && !IsWarpingIn() && !IsAttackedByLocomotor) {
 				TotalFramesWalked++;
-				goto walked;
-			}
-			if (Techno_Type_Class()->DeployToLand && Get_Height_AGL() > 0 && !IsBeingWarpedOut() && !IsWarpingIn() && !IsAttackedByLocomotor) {
+			} else if (Techno_Type_Class()->IdleRate != 0 && !Locomotion->Is_Moving_Now() && Frame % Techno_Type_Class()->IdleRate == 0 && !IsBeingWarpedOut() && !IsWarpingIn() && !IsAttackedByLocomotor) {
+				TotalFramesWalked++;
+			} else if (Techno_Type_Class()->DeployToLand && Get_Height_AGL() > 0 && !IsBeingWarpedOut() && !IsWarpingIn() && !IsAttackedByLocomotor) {
 				TotalFramesWalked++;
 			}
 		}
-walked:
 
 		if (oldwalked == TotalFramesWalked && !Locomotion->Is_Moving_Now() || IsFalling || IsCrashing || (DirectRockerLinkedUnit != NULL && Techno_Type_Class()->Pushy)) {
 			if (IsMoveSoundPlaying) {

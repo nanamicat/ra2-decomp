@@ -490,12 +490,10 @@ success:
 // FUNCTION: GAMEMD 0x006F3820
 int TechnoClass::SelectNavalTargeting(AbstractClass * target) const
 {
-	if (target == NULL) goto none;
-	if (!(target->AbstractFlags & 1)) {
-none:
+	TechnoClass * techno = As_Techno(target);
+	if (techno == NULL) {
 		return(-1);
 	}
-	TechnoClass * techno = (TechnoClass *)target;
 	unsigned char underwater = techno->TClass->Underwater;
 	bool organic = techno->TClass->Organic;
 	bool hover = techno->TClass->Speed == SPEED_HOVER;
@@ -3594,9 +3592,7 @@ RadBeam * TechnoClass::CreateRadBeam(ObjectClass * target, int type)
 	}
 
 	Coord dest;
-	if (target == NULL) goto none;
-	if (!(target->AbstractFlags & 2)) {
-none:
+	if (As_Object(target) == NULL) {
 		dest = target->As_Coord();
 	} else {
 		dest = target->Target_Coord();

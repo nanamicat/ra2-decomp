@@ -1404,7 +1404,10 @@ bool SidebarClass::StripClass::SortsBefore(RTTIType type, int id, RTTIType other
 		}
 		leftName = a->UIName;
 		rightName = b->UIName;
-		goto compare_names;
+		if (wcscmp(leftName, rightName) > 0) {
+			return false;
+		}
+		return true;
 	}
 
 	if (!leftSpecial && !rightSpecial) {
@@ -1475,7 +1478,6 @@ bool SidebarClass::StripClass::SortsBefore(RTTIType type, int id, RTTIType other
 	}
 	leftName = left->UIName;
 	rightName = right->UIName;
-compare_names:
 	if (wcscmp(leftName, rightName) > 0) {
 		return false;
 	}

@@ -6538,12 +6538,12 @@ bool MapClass::Place_Cliff(CellClass * cellptr, int region_id)
 			variant = random6 % 3 + 12;
 
 		} else {
-			goto done;
+			return(true);
 		}
 	}
 
 	if (variant <= 0) {
-		goto done;
+		return(true);
 	}
 
 	Map.PendingObject = IsometricTileTypes[IsometricTileTypeClass::CliffSet + variant - 1];
@@ -6561,7 +6561,6 @@ bool MapClass::Place_Cliff(CellClass * cellptr, int region_id)
 		}
 	}
 
-done:
 	return(true);
 }
 
@@ -10271,19 +10270,17 @@ bool MapClass::Is_Under_Fog(Coord const & coord)
 		int offset = level_height / 2 + 1;
 		Cell cell = coord.As_Cell();
 		cptr = &Map[Cell(cell.X - offset, cell.Y - offset)];
-		if ((int)cptr->AlliedGapsCoveringThisCell <= 0) {
-			goto not_fogged;
+		if ((int)cptr->AlliedGapsCoveringThisCell > 0 && (int)cptr->Adjacent_Cell(FACING_SE).AlliedGapsCoveringThisCell > 0) {
+			return(true);
 		}
-		cptr = &cptr->Adjacent_Cell(FACING_SE);
 	} else {
 		int offset = level_height / 2;
 		Cell cell = coord.As_Cell();
 		cptr = &Map[Cell(cell.X - offset, cell.Y - offset)];
+		if ((int)cptr->AlliedGapsCoveringThisCell > 0) {
+			return(true);
+		}
 	}
-	if ((int)cptr->AlliedGapsCoveringThisCell > 0) {
-		return(true);
-	}
-not_fogged:
 	return(false);
 }
 

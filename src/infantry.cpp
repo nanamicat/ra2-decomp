@@ -1367,18 +1367,14 @@ void InfantryClass::AI(void)
 				}
 			}
 
-			if (SlaveOwner != NULL && SlaveOwner->SlaveManager != NULL && (TechnoClass *)building == SlaveOwner) {
-				if (SlaveOwner->SlaveManager->Can_Slave_Enter(this, Get_Cell_Ptr())) {
-					goto no_scatter;
+			if (SlaveOwner == NULL || SlaveOwner->SlaveManager == NULL || (TechnoClass *)building != SlaveOwner ||
+				!SlaveOwner->SlaveManager->Can_Slave_Enter(this, Get_Cell_Ptr())) {
+				if (building != NULL) {
+					Scatter(COORD_NONE, true, true);
 				}
-			}
-
-			if (building != NULL) {
-				Scatter(COORD_NONE, true, true);
 			}
 		}
 	}
-no_scatter:
 
 	if (In_Which_Layer() != LAYER_GROUND) {
 		Mark(MARK_CHANGE);
@@ -2550,11 +2546,7 @@ bool InfantryClass::Active_Click_With(ActionType action, ObjectClass * object, b
 // FUNCTION: GAMEMD 0x0051F250
 bool InfantryClass::Active_Click_With(ActionType action, Cell const & cell, Cell const & cell2, bool is_waypoint)
 {
-	if (Doing == 0x1b) goto deploy_fire;
-	if (Doing == 0x1c) goto deploy_fire;
-	if (Doing == 0x1d) goto deploy_fire;
-	if (Doing == 0x1e) {
-deploy_fire:
+	if (Doing == DO_DEPLOY || Doing == DO_DEPLOYED || Doing == DO_DEPLOYED_FIRE || Doing == DO_DEPLOYED_IDLE) {
 		if (What_Action(cell, false, is_waypoint) == ACTION_NOMOVE) {
 			return(false);
 		}
@@ -2616,11 +2608,7 @@ int InfantryClass::Do_MISSION_ATTACK(void)
 	}
 
 	if (House->Is_Human_Player()) {
-		if (Doing == 0x1b) goto deploy_fire;
-		if (Doing == 0x1c) goto deploy_fire;
-		if (Doing == 0x1d) goto deploy_fire;
-		if (Doing == 0x1e) {
-deploy_fire:
+		if (Doing == DO_DEPLOY || Doing == DO_DEPLOYED || Doing == DO_DEPLOYED_FIRE || Doing == DO_DEPLOYED_IDLE) {
 			Rocking_AI();
 			return(Current_Mission_Control().Normal_Delay() + Random_Pick(0, 2));
 		}
@@ -2639,11 +2627,7 @@ int InfantryClass::Do_MISSION_HUNT(void)
 	}
 
 	if (!House->Is_Human_Player()) {
-		if (Doing == 0x1b) goto deploy_fire;
-		if (Doing == 0x1c) goto deploy_fire;
-		if (Doing == 0x1d) goto deploy_fire;
-		if (Doing == 0x1e) {
-deploy_fire:
+		if (Doing == DO_DEPLOY || Doing == DO_DEPLOYED || Doing == DO_DEPLOYED_FIRE || Doing == DO_DEPLOYED_IDLE) {
 			if (TarCom == NULL) {
 				Do_Action(DO_UNDEPLOY, false, false);
 				return(1);

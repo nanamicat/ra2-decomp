@@ -467,11 +467,8 @@ void Center_On_Base(void)
 				}
 			}
 		}
-		if (!(other == COORD_NONE && yard == COORD_NONE)) {
-			goto place;
-		}
 	}
-	if (PlayerPtr->CurUnits) {
+	if (other == COORD_NONE && yard == COORD_NONE && PlayerPtr->CurUnits) {
 		for (int j = Units.Count() - 1; j >= 0; j--) {
 			UnitClass * unit = Units[j];
 			if (unit && !unit->IsInLimbo && unit->House->Is_Player_Control()) {
@@ -482,7 +479,6 @@ void Center_On_Base(void)
 			}
 		}
 	}
-place:
 	Coord base = PlayerPtr->Center_Of_Base();
 	if (!(base == COORD_NONE) && !(base == CELL_CENTER_COORD)) {
 		other = base;
