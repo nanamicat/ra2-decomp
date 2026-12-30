@@ -62,8 +62,10 @@ To include the Win32 resources in a strict link, add
 `--artwork-from orig/gamemd.exe`. RC builds the dialog, menu and version templates
 from source. The supplied executable provides the icon and cursor groups and their
 images. CVTRES emits a COFF object whose payload addresses LINK resolves at the
-new section RVA. The stream uses CD resource order. A strict link without the option
-continues to work without a retail executable.
+new section RVA. The default stream uses CD resource order. With `--retail-link`,
+the Steam input selects ordinal order and DWORD alignment for the payloads.
+The COFF directory retains its RVA relocations in both cases.
+A strict link without resources continues to work without a retail executable.
 
 The default diagnostic uses `/FORCE /OPT:NOREF` to inventory references across all code.
 Its output image is for inspection only.
@@ -174,28 +176,68 @@ When a gap overlaps a known table, `table_bytes` counts the bytes occupied by
 import records, stored debug directory entries and startup slots.
 `nonzero_outside_tables` counts the remaining nonzero bytes. Both fields appear
 on the affected spans and on their section totals. A zero outside a table can
-be padding or a zero-valued definition. These diagnostics leave the span and
-source coverage totals intact.
+be padding or a zero-valued definition. The report subtracts input alignment
+only for an exact, zero-valued gap supported by the adjacent contributions.
+`unexplained_bytes` is the remainder. The original coverage totals stay intact.
 
-With the Steam 1.001 input restored by `prepare.py`, the DirectX 6.1 GUID library,
-`--retail-text` and `--strict --retail-link --opt NOREF`, the native map places
-every known data symbol at its original offset. The two ATL selectany definitions
-that precede `_pModule` contribute once each despite appearing in four objects.
+`zero_fill_without_source` counts uncovered bytes past the raw file boundary.
+`bss_storage` splits these gaps among input sections, COMMON definitions and
+their alignment. This requires a complete run of independently located inputs
+and a unique width for each COMMON. The whole section can move if every offset,
+alignment and extent agrees. A byte within an input can still lack a name.
+
+### Verify the native Steam layout
+
+After toolchain setup, put the Steam executable in `orig/gamemd.exe` and set
+`RA2_DXGUID_LIB` as above. Run from the repository root.
+
+```sh
+RA2_DXGUID_LIB=/absolute/path/to/LIB/DXGUID.LIB uv run --frozen tools/exelink/verify_steam.py
+```
+
+The command checks both input hashes, rebuilds `--retail-text`, prepares the
+1.001 comparison image and derives the placement from that same object set.
+It runs `link_diag.py --strict --retail-link --opt NOREF` and checks the reports
+in `build/exelink/steam/`. No pinned link is needed.
+
+- `report.json` measures the layout. All 19,353 functions have their original
+  addresses. No project data definition lacks an address. The two ATL selectany
+  definitions before `_pModule` contribute once each across four objects.
+- `sections.json` keeps the raw byte differences from
+  `compare_image.py --native-debug`. LINK emits three debug descriptors at
+  `0x007E1610`. The comparison checks the 84 bytes of stripped descriptors in
+  the reference and validates LINK's directory and stream boundaries. The
+  measured build differed in 22 bytes there and zero elsewhere in the four
+  mapped sections. `identical` remains false and
+  `native_debug.sections_match_except_debug` is true. The CD whole-file
+  check below remains separate.
+
+The same layout was measured with `--opt REF --opt NOICF --keep-manifest` in
+place of `--opt NOREF`. The retail object pass still reorders the deleting
+destructor for `VectorClass<unsigned char>` in `vector.obj`. The subtitle
+reader now compiles in the right order directly.
 
 | section | known | at the original offset | in order |
 |---------|------:|-----------------------:|---------:|
-| .rdata  | 7,247 | 7,247                  | 7,247    |
+| .rdata  | 7,264 | 7,264                  | 7,264    |
 | .data   | 9,200 | 9,200                  | 9,200    |
-| .bss    | 5,679 | 5,679                  | 5,679    |
+| .bss    | 5,680 | 5,680                  | 5,680    |
 
 All 14,034 vtable slots point at their original targets, all 3,944 initialisers sit in their
 original `.CRT$XCU` slots, and all 371 imports sit in their original IAT slots, in the same 15
-DLLs in the same order. Of the 20,284 file-backed bytes outside the native `.rdata`
-map, 9,436 belong to import records and 84 to the debug directory. Of the 30,703
-outside the native `.data` map, 15,776 belong to initialisers. All other uncovered
-file-backed bytes are zero. The pinned source-data map leaves 844 bytes in
-`.rdata` (including the 84-byte debug directory) and 451 file-backed bytes in
-`.data`. The Steam resource section differs from the CD release.
+DLLs in the same order. All 371 import thunks have their original addresses.
+
+| Outside the native placement map | Bytes | Explanation |
+|---|---:|---|
+| `.rdata` | 20,278 | 9,436 import records, 8 IAT padding, 192 import name padding, 84 debug directory and 10,558 input alignment |
+| File-backed `.data` | 30,695 | 15,776 initialisers and 14,919 input alignment |
+| Virtual tail of `.data` | 2,037 | 1,557 inside COFF inputs, 378 between inputs and 102 before COMMONs |
+
+The separate pinned link with `--hybrid --source-data --search-literals
+--source-resources` matches all four mapped sections byte for byte. Its origin
+report shows zero retail fill in `.text`, `.rdata` and `.data`. In `.rsrc`,
+93,009 bytes come from project templates, directory records and alignment.
+The player's Steam executable supplies 470,859 bytes of icon and cursor artwork.
 
 #### CodeView object profile
 
@@ -210,7 +252,13 @@ release objects. For example, the 35 block-local Dropship UI constants
 at `0x007E8380` through `0x007E840B` are present with `/Z7`.
 The pinned and retail text profiles retain 204 bytes of constants with selective
 `/Z7` in Anim, Bullet, Dropship, TAction and Terrain. The ordinary checker
-and `--group-text` profiles keep their existing flags.
+and `--group-text` profiles keep their existing flags. Comparing the two
+native placement maps explains the 208 bytes left by `build.py --group-text`
+followed by `link_diag.py --strict --retail-order --opt NOREF`.
+The five objects omit 3, 1, 45, 1 and 1 four-byte constants respectively.
+The other four bytes at `0x007E836C`
+align the next input to eight bytes. That diagnostic also omits the debug
+directory and uses ordinary import order, so it measures a different layout.
 
 #### The original's link settings
 
@@ -223,7 +271,7 @@ and `--group-text` profiles keep their existing flags.
   data after the sections. With a PDB, LINK writes only a CodeView entry. `/DEBUGTYPE:BOTH`
   adds a COFF entry, which the original lacks. Every entry in the original has a file offset and
   no address, and its CodeView entry is about 30 MB long, which means the CodeView data was in
-  the image rather than in a PDB. The `.rdata` drift then starts at the `ISO_TILE_PIXEL` copies.
+  the image rather than in a PDB.
 - To let LINK build the import tables, run `tools/setup_link_runtime.sh` once
   after toolchain setup. It takes the 1998 `MSVCRT.DLL` from the cached VS6
   disc and creates a separate `toolchain/wineprefix-link` for LINK. Only
@@ -274,8 +322,9 @@ and `--group-text` profiles keep their existing flags.
   group with `--retail-order`.
   The staged archives keep their original index, symbols and COMDAT selection. Use
   `--crt-layout PATH` to select a layout from a separate prepared build.
-- `.rsrc`: LINK writes the CD's resource layout. The digital release's `.rsrc` was rewritten after
-  the link: its debug directory still gives the CD's file offsets.
+- The CD and Steam builds use different `.rsrc` layouts. For Steam, the resource
+  pass packs CVTRES payloads in directory order before LINK resolves their RVAs.
+  The stripped FPO and CodeView descriptors retain the CD's file offsets.
 - These fields are not set by link options. The timestamp is the link time, and VC6 LINK has no
   option for it. The `DEBUG_STRIPPED` flag (0x200), a debug directory that lists only the MISC
   entry, and the MISC record naming `tsun.dbg` come from the tool that split the symbols into a

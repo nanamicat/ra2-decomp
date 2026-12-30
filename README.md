@@ -80,14 +80,20 @@ the objects:
   image is identical to retail 1.001 in every section, and with the CD release's link
   metadata put back (Rich header, timestamp, the stale checksum) the whole file has the
   retail CD's SHA-256.
-- **Native CD link.** VC6's own LINK, with no `/ORDER` file and the stock runtime
-  libraries, places all 19,353 functions and every known data symbol at its retail address
-  and reproduces all 4,813,072 bytes of the CD file. The CD check compiles one set of
-  objects and runs LINK once. It derives data addresses from those objects and the original
-  executable. Tools still arrange objects in module order, edit COMDAT and RTTI section order,
+- **Native CD link.** In the upstream CD verification, VC6's LINK used the stock runtime
+  libraries and no `/ORDER` file. It placed all 19,353 functions and every known data
+  symbol at its retail address and reproduced all 4,813,072 bytes of the CD file.
+  The CD check compiles one set of objects and runs LINK once. It derives data addresses
+  from those objects and the original executable. Tools still arrange objects in module
+  order, edit COMDAT and RTTI section order,
   `.bss` offsets and assembly alignment, merge reconstructed routines into their C++ objects,
   and restore the CD's link metadata. The check also needs the DirectX 6.1 GUID library
   and the original resource and import order.
+- **Native Steam check.** [Verify the Steam layout](tools/exelink/README.md#verify-the-native-steam-layout)
+  with the same retail text profile. All 19,353 functions and 22,144 known data
+  symbols land at their original addresses. The four mapped sections match the
+  prepared 1.001 image outside LINK's three validated debug records. The Steam
+  artwork and file layout differ from the CD release.
 - **Unpinned link.** A plain VC6 link of all 489 objects, at addresses LINK chooses,
   resolves every symbol with none duplicated. Under Proton Experimental it has played two
   full four-player skirmishes against the AI to the score screen, as the original game does.
@@ -101,9 +107,9 @@ Next:
    them. Each one can go once the source gives VC6 that order by itself.
 2. **An ordinary build that runs.** Prove the unpinned build plays as the original does, so
    engine developers can change the source and link it without fixed addresses.
-3. **Names.** 26 matched functions and about 80 globals still have address-based names
-   (`FUN_`, `DAT_`). Most are empty, unused or unclear in purpose, so new names need fresh
-   evidence. Names inferred from use are welcome where no archive or twin name exists.
+3. **Names.** Four empty functions and 56 data definitions still have address-based
+   names. [The naming notes](docs/REMATCH.md#address-based-names) list the
+   neighbouring functions and the scope of the reference checks.
 
 Fixes and new features belong in a fork built on this source, never here.
 

@@ -365,9 +365,8 @@ whole `gamemd.exe`, not before.
 
 ## Open questions
 
-- A naming pass after the match: give the 1,029 matched functions with address names
-  (`FUN_`) and the 892 `DAT_` globals in the source real names from TibSun, the other RA2
-  trees, RTTI and their use.
+- Can another source release, a build with symbols or a call site in another
+  version identify the [remaining address-based names](REMATCH.md#address-based-names)?
 - Does `game.exe` (RA2 without YR) share enough to be worth matching too, or is YR the
   only target?
 - Is there any surviving `tsun.dbg` or `gamemd` debug build?
