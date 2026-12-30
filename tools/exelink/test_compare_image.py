@@ -14,11 +14,55 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import compare_image  # noqa: E402
+import retail_cd  # noqa: E402
 
+from test_retail_cd import native_debug_image
 from test_verify_vtable import pe_image
 
 
 class SectionComparison(unittest.TestCase):
+    def test_native_debug_reports_raw_differences_and_rejects_every_other_change(self):
+        image = bytearray(native_debug_image(0x2000))
+        original = bytearray(image[:0x2000])
+        struct.pack_into("<I", original, 0x98 + 96 + 6 * 8 + 4, 28)
+        original[0x1008:0x105c] = retail_cd.debug_descriptors()
+        retail = compare_image.hybrid.Retail.__new__(compare_image.hybrid.Retail)
+        retail.pe = original
+        retail.by_name = {".rdata": (0x401000, 0x1000, 0x1000, 0x1000)}
+        retail.sections = [(".rdata", *retail.by_name[".rdata"])]
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, GAMEMD_BINARY="ref"), \
+                patch.object(compare_image.hybrid, "Retail", return_value=retail):
+            binary = Path(tmp) / "native.exe"
+            report = Path(tmp) / "sections.json"
+            binary.with_name("placement.json").write_text('{"pieces": []}')
+            args = [str(binary), "--json", str(report)]
+            binary.write_bytes(image)
+            self.assertEqual(compare_image.main(args), 1)
+            args.append("--native-debug")
+            for pos in (None, 0x1007, 0x105c, 0x1fff):
+                changed = image.copy()
+                if pos is not None:
+                    changed[pos] ^= 1
+                binary.write_bytes(changed)
+                self.assertEqual(compare_image.main(args), int(pos is not None))
+                result = json.loads(report.read_text())
+                self.assertFalse(result["identical"])
+                self.assertIsNone(result["origins"])
+                debug = result["native_debug"]
+                self.assertEqual(debug["sections_match_except_debug"], pos is None)
+                self.assertEqual(debug["diff_bytes_outside_debug"], int(pos is not None))
+                self.assertEqual(debug["diff_bytes"] + int(pos is not None), result["sections"][".rdata"]["diff_bytes"])
+            for pos in (0x1008, 0x1008 + 28 + 24, 0x2000):
+                changed = image.copy()
+                changed[pos] ^= 1
+                binary.write_bytes(changed)
+                self.assertEqual(compare_image.main(args), 1)
+                self.assertIn("invalid native debug", json.loads(report.read_text())["error"])
+            original[0x105b] ^= 1
+            binary.write_bytes(image)
+            self.assertEqual(compare_image.main(args), 1)
+            self.assertIn("unexpected stripped debug", json.loads(report.read_text())["error"])
+
     def test_reports_incomplete_or_misplaced_image_and_refreshes_json(self):
         with tempfile.TemporaryDirectory() as tmp:
             binary = Path(tmp) / "linked.exe"

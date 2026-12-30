@@ -9,7 +9,11 @@ than --merge bytes are joined). The entry point, loader directories, subsystem a
 With a placement.json (link.py --hybrid writes one next to image.exe) it also reports, per section, how
 many bytes of the image come from compiled project objects, from toolchain libraries and from retail fill.
 
-Usage:  GAMEMD_BINARY=gamemd.exe tools/exelink/compare_image.py IMAGE [--merge 16] [--limit 20] [--placement P] [--json OUT]
+For a native /DEBUG /PDB:NONE link, --native-debug verifies LINK's three external debug
+streams and the original stripped descriptors at the same RVA. The raw differences
+remain visible. The exit status then checks every other byte in the mapped sections.
+
+Usage:  GAMEMD_BINARY=gamemd.exe tools/exelink/compare_image.py IMAGE [--native-debug] [--merge 16] [--limit 20] [--placement P] [--json OUT]
 """
 import argparse
 import json
@@ -111,6 +115,35 @@ def compare(image, retail, merge=16):
     return out
 
 
+def native_debug_differences(image, retail):
+    """Account only for differences inside a validated LINK debug directory."""
+    import pefile
+    import retail_cd
+
+    expected = retail_cd.debug_descriptors()
+    address, width = retail.directory(6)
+    if ".rdata" not in retail.by_name:
+        raise VerifyError("missing debug directory section")
+    base, virtual, _, raw = retail.by_name[".rdata"]
+    if (width != retail_cd.DEBUG_ENTRY.size or address < base
+            or address + len(expected) > base + min(virtual, raw)
+            or retail.fill(address, len(expected)) != expected):
+        raise VerifyError("unexpected stripped debug directory")
+    try:
+        with pefile.PE(data=image, fast_load=True) as pe:
+            section = next(s for s in pe.sections if s.Name.rstrip(b"\0") == b".rdata")
+            end = max(s.PointerToRawData + s.SizeOfRawData for s in pe.sections if s.SizeOfRawData)
+            offset = retail_cd.native_debug_offset(pe, image, section, end)
+            rva = offset - section.PointerToRawData + section.VirtualAddress
+            if (pe.OPTIONAL_HEADER.ImageBase + rva != address
+                    or offset + len(expected) > section.PointerToRawData + section.Misc_VirtualSize):
+                raise ValueError("native debug directory moved")
+    except (pefile.PEFormatError, IndexError, StopIteration, ValueError) as exc:
+        raise VerifyError(f"invalid native debug information: {exc}") from exc
+    diff = sum(a != b for a, b in zip(image[offset:offset + len(expected)], expected))
+    return {"va": address, "size": len(expected), "diff_bytes": diff}
+
+
 def origin_counts(sections, pieces):
     """{section: {"vsize", "file", "project", "library", "retail"}} from placement pieces.
 
@@ -166,6 +199,8 @@ def main(argv=None):
     ap.add_argument("--merge", type=int, default=16)
     ap.add_argument("--limit", type=int, default=20, help="ranges to print per section")
     ap.add_argument("--json", type=Path, help="also write the per-section result and the bytes by origin here")
+    ap.add_argument("--native-debug", action="store_true",
+                    help="validate native LINK debug records separately and require all other bytes to match")
     ap.add_argument("--placement", type=Path, help="placement.json written by link.py --hybrid "
                     "(default: next to IMAGE when present): reports the bytes by origin")
     args = ap.parse_args(argv)
@@ -174,7 +209,9 @@ def main(argv=None):
         raise SystemExit("compare_image: GAMEMD_BINARY is not set")
     image = args.image.read_bytes()
     try:
-        result = compare(image, hybrid.Retail(binary), args.merge)
+        retail = hybrid.Retail(binary)
+        result = compare(image, retail, args.merge)
+        debug = native_debug_differences(image, retail) if args.native_debug else None
     except VerifyError as exc:
         print(f"image comparison failed: {exc}", file=sys.stderr)
         if args.json:
@@ -190,18 +227,28 @@ def main(argv=None):
               f"differing bytes {r['diff_bytes']} in {len(r['ranges'])} ranges")
         for va, length in r["ranges"][:args.limit]:
             print(f"    0x{va:X} +0x{length:X}")
-    placement = args.placement or args.image.with_name("placement.json")
+    passed = clean
+    if debug:
+        remaining = sum(r["diff_bytes"] for r in result.values()) - debug["diff_bytes"]
+        passed = remaining == 0 and all(r["vsize"] == r["retail_vsize"] for r in result.values())
+        debug.update(diff_bytes_outside_debug=remaining, sections_match_except_debug=passed)
+        print(f"verified LINK debug directory at 0x{debug['va']:X} ({debug['size']} bytes), "
+              f"{debug['diff_bytes']} differing bytes inside, {remaining} outside")
+    # Native placement maps omit LINK contributions. Only a pinned link
+    # uses the complement of its map to measure retail fill.
+    placement = args.placement or (None if debug else args.image.with_name("placement.json"))
     origins = None
-    if placement.is_file():
+    if placement and placement.is_file():
         origins = origin_counts(image_sections(image), json.loads(placement.read_text())["pieces"])
         print_origins(origins)
     if args.json:
         args.json.write_text(json.dumps({
             "identical": clean, "origins": origins,
+            **({"native_debug": debug} if debug else {}),
             "sections": {n: {"va": r["va"], "vsize": r["vsize"], "retail_vsize": r["retail_vsize"],
                              "diff_bytes": r["diff_bytes"], "ranges": len(r["ranges"])} for n, r in result.items()}},
             indent=1, sort_keys=True) + "\n")
-    return 0 if clean else 1
+    return 0 if passed else 1
 
 
 if __name__ == "__main__":
