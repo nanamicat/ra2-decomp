@@ -203,13 +203,14 @@ class LinkDiagTests(unittest.TestCase):
                   patch.object(link_diag, "stage_retail_inputs", return_value=[]) as inputs,
                   patch.object(link_diag, "stage_retail_data", return_value=[]) as data,
                   patch.object(link_diag.paths, "dxguid_override", return_value=None),
-                  patch("native_resources.build", return_value=out / "resources.obj"),
+                  patch("native_resources.build", return_value=out / "resources.obj") as resources,
                   patch("native_crt.stage", return_value=([runtime], [thunks])) as crt):
                 args, = self.strict_rsp(out, ["--retail-link"])
             stage.assert_called_once_with(uuid, dxguid, out / "native-sdk", retail.return_value.fill,
                                           keep_manifest=False)
             inputs.assert_called_once()
             data.assert_called_once()
+            resources.assert_called_once_with(link_diag.paths.RETAIL, out, retail_order=True)
             self.assertFalse(any("/ORDER:" in arg for arg in args))
             self.assertFalse((out / "winasm.order").exists())
             self.assertEqual(crt.call_args.args[0], {"schema": 1})

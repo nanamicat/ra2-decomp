@@ -608,7 +608,7 @@ def run_link(objdir, out, strict=False, artwork_from=None, retail_order=False, o
     references = None
     if artwork_from is not None:
         import native_resources
-        resources = native_resources.build(artwork_from, out)
+        resources = native_resources.build(artwork_from, out, retail_order=retail_order)
         lines.append(f'"{wine_path(resources)}"')
     if retail_order:
         objects = stage_retail_data(objects, objdir, out, placement)
