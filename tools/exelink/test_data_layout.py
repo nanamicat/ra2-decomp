@@ -438,7 +438,7 @@ class ImageTests(unittest.TestCase):
                   [".data", 0x403004, 6, "project", "b"],
                   [".data", 0x40300D, 500, "project", "c"]]
         gaps = data_layout.file_backed_gaps(pieces, retail)
-        self.assertEqual(gaps, {".data": {"bytes": 5, "nonzero": 2, "spans": [
+        self.assertEqual(gaps, {".data": {"bytes": 5, "nonzero": 2, "unexplained_bytes": 5, "spans": [
             {"address": 0x40300A, "size": 3, "nonzero": 2},
             {"address": 0x403001, "size": 2, "nonzero": 0},
         ]}})
@@ -449,6 +449,7 @@ class ImageTests(unittest.TestCase):
         padding = [(".rdata", 0x401001, 3, 4), (".rdata", 0x401005, 3, 4)]
         result = data_layout.file_backed_gaps(pieces, retail, input_padding=padding)[".rdata"]
         self.assertEqual((result["bytes"], result["input_alignment_bytes"]), (6, 3))
+        self.assertEqual(result["unexplained_bytes"], 3)
         self.assertEqual(result["spans"][1]["input_alignment"], 4)
         self.assertNotIn("input_alignment", result["spans"][0])
         for entry in ((".data", 0x401001, 3, 4), (".rdata", 0x401001, 3, 8), (".rdata", 0x401002, 2, 4)):
@@ -486,6 +487,7 @@ class ImageTests(unittest.TestCase):
         gaps = data_layout.file_backed_gaps(pieces, retail)[".rdata"]
         # IAT remainder, ILT, descriptor and terminator, hint/name, DLL name.
         self.assertEqual(gaps["table_bytes"], {"imports": 8 + 12 + 40 + 7 + 6, "import_name_padding": 1})
+        self.assertEqual(gaps["unexplained_bytes"], gaps["bytes"] - 74)
         self.assertEqual(gaps["nonzero_outside_tables"], 2)
         self.assertEqual(gaps["spans"][0]["nonzero_outside_tables"], 1)
         self.assertEqual(gaps["bytes"], len(body) - 8)

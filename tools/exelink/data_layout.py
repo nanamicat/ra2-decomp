@@ -785,6 +785,7 @@ def file_backed_gaps(pieces, retail, image=None, *, input_padding=()):
             result[name].update(table_bytes=dict(totals), nonzero_outside_tables=outside)
         if aligned:
             result[name]["input_alignment_bytes"] = aligned
+        result[name]["unexplained_bytes"] = result[name]["bytes"] - sum(totals.values()) - aligned
     return result
 
 
