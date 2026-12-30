@@ -670,12 +670,36 @@ def headers(retail, image):
             "fields": header_fields(retail, image)}
 
 
+def uncovered_spans(pieces, retail):
+    """Gaps in the union of placed ranges, clipped to each virtual section."""
+    by_section = defaultdict(list)
+    for section, va, size, *_ in pieces:
+        if size > 0 and section in (".rdata", ".data"):
+            by_section[section].append((va, va + size))
+    result = {}
+    for name in (".rdata", ".data"):
+        section = retail.section(name)
+        if section is None:
+            continue
+        _, start, virtual_size, _, _ = section
+        end = start + virtual_size
+        cursor = start
+        gaps = result[name] = []
+        for lo, hi in sorted(by_section[name]):
+            if hi <= cursor or lo >= end:
+                continue
+            if lo > cursor:
+                gaps.append((cursor, lo))
+            cursor = min(end, hi)
+        if cursor < end:
+            gaps.append((cursor, end))
+    return result
+
+
 def unknown_bytes(pieces, retail):
     """Bytes of each original data section that no placed piece covers."""
-    covered = Counter()
-    for section, va, size, *_ in pieces:
-        covered[section] += size
-    return {name: retail.section(name)[2] - covered[name] for name in (".rdata", ".data") if retail.section(name)}
+    return {name: sum(hi - lo for lo, hi in spans)
+            for name, spans in uncovered_spans(pieces, retail).items()}
 
 
 def table_bytes(retail):
@@ -722,29 +746,10 @@ def file_backed_gaps(pieces, retail, image=None, *, input_padding=()):
     tables = table_bytes(retail)
     padding = {(section, va, size): align for section, va, size, align in input_padding
                if align in (2, 4, 8, 16) and size == (-va) % align}
-    by_section = defaultdict(list)
-    for section, va, size, *_ in pieces:
-        if size > 0:
-            by_section[section].append((va, va + size))
-
     result = {}
-    for name in (".rdata", ".data"):
-        section = retail.section(name)
-        if section is None:
-            continue
-        _, start, virtual_size, _, raw_size = section
-        end = start + min(virtual_size, raw_size)
-        cursor = start
-        gaps = []
-        for lo, hi in sorted(by_section[name]):
-            if hi <= cursor or lo >= end:
-                continue
-            if lo > cursor:
-                gaps.append((cursor, lo))
-            cursor = min(end, hi)
-        if cursor < end:
-            gaps.append((cursor, end))
-
+    for name, gaps in uncovered_spans(pieces, retail).items():
+        _, start, _, _, raw_size = retail.section(name)
+        file_end = start + raw_size
         linked = image.section(name) if image else None
         if linked:
             _, base, extent, offset, width = linked
@@ -754,6 +759,9 @@ def file_backed_gaps(pieces, retail, image=None, *, input_padding=()):
         aligned = 0
         outside = 0
         for lo, hi in gaps:
+            if lo >= file_end:
+                break
+            hi = min(hi, file_end)
             size = hi - lo
             data = retail.read(lo, size)
             span = {"address": lo, "size": size, "nonzero": size - data.count(0)}
@@ -842,6 +850,9 @@ def report(placement, retail_data, image_data, map_text, objects, linked, thunks
     known = confirmed | {normal_name(s["name"]) for s in placed}
     known.update((owner, native_name) for (owner, _), (native_name, _) in scopes.items())
     counts, common = unmeasured(definitions, known)
+    pieces = placement.get("pieces", ())
+    uncovered = unknown_bytes(pieces, retail)
+    files = file_backed_gaps(pieces, retail, image, input_padding=placement.get("input_padding", ()))
     return {"sections": {g: dict(measure(groups[g], *starts[g]), start=list(starts[g])) for g in GROUPS},
             "supplied_by_other_object": moved,
             "vtable_targets": compare_vtables(groups[".rdata"], retail, image, linked),
@@ -849,8 +860,8 @@ def report(placement, retail_data, image_data, map_text, objects, linked, thunks
             "imports": compare_imports(retail, image),
             "import_thunks": compare_thunks(thunks, rows, image),
             "headers": headers(retail, image),
-            "original_bytes_without_source": unknown_bytes(placement.get("pieces", ()), retail),
-            "file_backed_gaps": file_backed_gaps(placement.get("pieces", ()), retail, image,
-                                                 input_padding=placement.get("input_padding", ())),
+            "original_bytes_without_source": uncovered,
+            "zero_fill_without_source": {name: size - files[name]["bytes"] for name, size in uncovered.items()},
+            "file_backed_gaps": files,
             "project_data_without_original_address": counts,
             "project_data_without_original_address_common": common}

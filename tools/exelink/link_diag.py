@@ -491,6 +491,9 @@ def print_data_layout(data):
             print(f"    zero bytes explained by input alignment: {gaps['input_alignment_bytes']}")
         if "unexplained_bytes" in gaps:
             print(f"    unexplained file-backed bytes: {gaps['unexplained_bytes']}")
+        zero_fill = data.get("zero_fill_without_source", {}).get(name, 0)
+        if zero_fill:
+            print(f"  {name} uncovered virtual zero-fill bytes: {zero_fill}")
     for name, s in data["headers"]["sections"].items():
         print(f"  {name:<7} original {s['original'][1] if s['original'] else '-':>8}  "
               f"linked {s['linked'][1] if s['linked'] else '-':>8}")

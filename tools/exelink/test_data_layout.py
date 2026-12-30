@@ -437,11 +437,23 @@ class ImageTests(unittest.TestCase):
                   [".data", 0x403003, 4, "project", "a"],
                   [".data", 0x403004, 6, "project", "b"],
                   [".data", 0x40300D, 500, "project", "c"]]
+        self.assertEqual(data_layout.unknown_bytes(pieces, retail), {".data": 0x1000 - 508})
         gaps = data_layout.file_backed_gaps(pieces, retail)
         self.assertEqual(gaps, {".data": {"bytes": 5, "nonzero": 2, "unexplained_bytes": 5, "spans": [
             {"address": 0x40300A, "size": 3, "nonzero": 2},
             {"address": 0x403001, "size": 2, "nonzero": 0},
         ]}})
+
+    def test_gaps_straddling_file_end_keep_the_virtual_tail_separate(self):
+        image = bytearray(pe([(".rdata", 0x1000, b"abcd"), (".data", 0x2000, b"01234567")]))
+        struct.pack_into("<I", image, 0x58 + 0xE0 + 40 + 8, 16)
+        pieces = [(".data", 0x401FFF, 4), (".data", 0x402001, 1),
+                  (".data", 0x402004, 0), (".data", 0x40200C, 8)]
+        placement = {"symbols": [], "pieces": pieces}
+        result = data_layout.report(placement, image, image, "", [], {})
+        self.assertEqual(result["original_bytes_without_source"], {".rdata": 4, ".data": 9})
+        self.assertEqual(result["zero_fill_without_source"], {".rdata": 0, ".data": 4})
+        self.assertEqual(result["file_backed_gaps"][".data"]["bytes"], 5)
 
     def test_only_an_exact_zero_gap_qualifies_for_input_alignment(self):
         retail = data_layout.Image(pe([(".rdata", 0x1000, b"x" + bytes(3) + b"yabcz")]))
