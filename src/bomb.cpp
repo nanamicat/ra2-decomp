@@ -275,7 +275,7 @@ void BombListClass::Update(void)
 }
 
 // FUNCTION: GAMEMD 0x00438E60
-void BombListClass::FUN_00438E60(void)
+void BombListClass::Reserved(void)
 {
 }
 

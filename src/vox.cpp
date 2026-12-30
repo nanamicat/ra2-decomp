@@ -682,7 +682,7 @@ char const * VoxClass::GetFilename(void) const
 }
 
 // FUNCTION: GAMEMD 0x007533A0
-bool FUN_007533A0(void)
+bool Speech_Always_True(void)
 {
 	return true;
 }

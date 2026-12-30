@@ -43,7 +43,7 @@
 // _$E41
 
 // FUNCTION: GAMEMD 0x004A5090
-void FUN_004A5090(void)
+void Unused_Delay_Hook(void)
 {
 }
 

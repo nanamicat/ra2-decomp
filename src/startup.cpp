@@ -353,7 +353,7 @@ LONG Top_Level_Exception_Filter(EXCEPTION_POINTERS *e_info)
 #include "filesystem.h"
 extern CCINIClass UIMDINI, ConfigINI;
 #include "buff.h"
-extern Buffer * DAT_00A83DB8;
+extern Buffer * UnkBuffer;
 HANDLE AutoPlayMutex = NULL;
 DWORD dwRegisterTiberianSun;
 namespace Unsorted { HANDLE AppMutex; }
@@ -613,7 +613,7 @@ namespace CopyProtection { bool IsLauncherRunning(void); bool NotifyLauncher(voi
 void __cdecl Start_Mouse_Thread(void);
 void __fastcall Mono_Window_Init(HINSTANCE, HWND, bool);
 void Planning_Reset(void);
-void FUN_0052CB80(void);
+void Startup_Display_Hook(void);
 int Get_Direct3D_Interfaces(void);
 int Init_Direct3D(void);
 
@@ -878,7 +878,7 @@ int CALLBACK WinMain(HINSTANCE instance, HINSTANCE, char *command_line, int comm
 		}
 		Mono_Window_Init(ProgramInstance, MainWindow, WindowedMode);
 		Planning_Reset();
-		FUN_0052CB80();
+		Startup_Display_Hook();
 		if (DirectDrawWrap::UseDirect3D) {
 			if ((result = Get_Direct3D_Interfaces()) != DD_OK) {
 				Release_Direct3D();
@@ -974,8 +974,6 @@ extern MixFileClass * IsometricTheaterMDData;
 extern MixFileClass * IsoGenericMix;
 extern MixFileClass * IsoGenericMDMix;
 extern MixFileClass * MoviesMix;
-struct VirtualObject { virtual ~VirtualObject(); };
-extern VirtualObject * DAT_00884E30;
 extern MixFileClass * MainMix;
 extern MixFileClass * ConquerMDMix;
 extern MixFileClass * ConquerMix;
@@ -990,7 +988,6 @@ extern MixFileClass * NeutralMix;
 extern MixFileClass * MapsMDMix;
 extern MixFileClass * MapsMix;
 extern MixFileClass * SideMix;
-extern VirtualObject * DAT_00884E6C;
 extern MixFileClass * SideCMDMix;
 extern MixFileClass * SideCMix;
 extern MixFileClass * SideNCMix;
@@ -1210,9 +1207,9 @@ void __cdecl Prog_End(void)
 		delete MoviesMix;
 		MoviesMix = NULL;
 	}
-	if (DAT_00884E30 != NULL) {
-		delete DAT_00884E30;
-		DAT_00884E30 = NULL;
+	if (Scores01Mix != NULL) {
+		delete Scores01Mix;
+		Scores01Mix = NULL;
 	}
 	if (MainMix != NULL) {
 		delete MainMix;
@@ -1266,9 +1263,9 @@ void __cdecl Prog_End(void)
 		delete SideMix;
 		SideMix = NULL;
 	}
-	if (DAT_00884E6C != NULL) {
-		delete DAT_00884E6C;
-		DAT_00884E6C = NULL;
+	if (Sounds01Mix != NULL) {
+		delete Sounds01Mix;
+		Sounds01Mix = NULL;
 	}
 	while (ExpandYROMix.Count() > 0) {
 		delete ExpandYROMix[0];
@@ -1347,9 +1344,9 @@ void __cdecl Prog_End(void)
 
 	Shutdown_Network();
 
-	if (DAT_00A83DB8 != NULL) {
-		delete DAT_00A83DB8;
-		DAT_00A83DB8 = NULL;
+	if (UnkBuffer != NULL) {
+		delete UnkBuffer;
+		UnkBuffer = NULL;
 	}
 	if (Rule != NULL) {
 		delete Rule;

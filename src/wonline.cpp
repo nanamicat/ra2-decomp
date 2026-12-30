@@ -12832,7 +12832,7 @@ void Poke_The_Host(void)
 }
 
 // FUNCTION: GAMEMD 0x00796B20
-void FUN_00796B20(void)
+void Init_WDT(void)
 {
 }
 

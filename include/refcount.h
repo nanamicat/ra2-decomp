@@ -9,7 +9,7 @@ class ReferenceCounted
 	public:
 		ReferenceCounted(void) : Count(0) {}
 		virtual ~ReferenceCounted(void);
-		virtual bool FUN_0065D690(int);
+		virtual bool Unknown_Virtual_4(int);
 		virtual void Release(void);
 
 		int Count;

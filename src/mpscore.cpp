@@ -65,8 +65,8 @@ int __fastcall Dialog_Box(int resource, DLGPROC proc, bool focus);
 int CALLBACK MPScore_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam);
 
 MPlayerScoreType * SortedScores[MAX_PLAYERS];
-int DAT_00ABF9F4;
-int DAT_00ABF9F8 = 0;
+int ReservedA;
+int ReservedB = 0;
 
 class MPScoreScreen
 {
@@ -78,7 +78,7 @@ class MPScoreScreen
 // FUNCTION: GAMEMD 0x005C9700
 MPScoreScreen::MPScoreScreen(void)
 {
-	DAT_00ABF9F8 = DAT_00ABF9F4 = 0;
+	ReservedB = ReservedA = 0;
 	for (int i = 0; i < ARRAY_SIZE(SortedScores); i++) {
 		SortedScores[i] = NULL;
 	}

@@ -86,7 +86,7 @@ SpecialClass Special;
 unsigned int ScenarioCRC;
 int ScenarioInit;
 class Buffer;
-Buffer * DAT_00A83DB8;
+Buffer * UnkBuffer;
 bool GameActive;
 
 bool TacticalActive;
@@ -540,7 +540,7 @@ RGBClass Standard_Blue_Color(0,0,255);
 
 // SYNTHETIC: GAMEMD 0x004E81E0 SYMBOL
 // _$E426
-RGBClass DAT_00A83DC0(0,255,255);
+RGBClass Cyan_Color(0,255,255);
 
 // SYNTHETIC: GAMEMD 0x004E8200 SYMBOL
 // _$E429
@@ -548,7 +548,7 @@ RGBClass Magenta_Color(255,0,255);
 
 // SYNTHETIC: GAMEMD 0x004E8220 SYMBOL
 // _$E432
-RGBClass DAT_00A8E980(255,255,0);
+RGBClass Yellow_Color(255,255,0);
 
 // FUNCTION: GAMEMD 0x004E8240
 // TiberianSunClassFactory::AddRef

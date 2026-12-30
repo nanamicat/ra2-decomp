@@ -133,7 +133,7 @@ void BeaconClass::Draw(Surface * surface, Rect bounds)
 }
 
 // FUNCTION: GAMEMD 0x00430580
-void __stdcall FUN_00430580(int, int, int, int, int, int, int)
+void __stdcall Beacon_Stub_Seven(int, int, int, int, int, int, int)
 {
 }
 
@@ -156,7 +156,7 @@ void BeaconClass::SetFlashing(bool flashing)
 }
 
 // FUNCTION: GAMEMD 0x00430600
-void FUN_00430600(void)
+void Beacon_Stub(void)
 {
 }
 
@@ -376,7 +376,7 @@ bool BeaconManagerClass::CanPlaceBeacon(int house)
 }
 
 // FUNCTION: GAMEMD 0x00430F60
-Point2D __stdcall FUN_00430F60(void)
+Point2D __stdcall Beacon_Zero_Point(void)
 {
 	return Point2D(0, 0);
 }

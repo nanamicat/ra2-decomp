@@ -51,7 +51,7 @@ class TemporalClass : public AbstractClass
 		void Detach_Techno(AbstractClass * ptr);
 		void Release_Target(void);
 		void Restore_Target(void);
-		void FUN_0071AD30(void);
+		void Empty(void);
 		void Clear_Links(void);
 		bool CanWarpTarget(TechnoClass * target);
 		void Fire(TechnoClass * target);

@@ -414,7 +414,7 @@ void Play_First_Run_Intro(void)
 }
 
 // FUNCTION: GAMEMD 0x0052CB80
-void FUN_0052CB80(void)
+void Startup_Display_Hook(void)
 {
 }
 
@@ -651,17 +651,17 @@ BOOL CALLBACK Pick_Protocol_Dialog(HWND window, UINT message, WPARAM wparam, LPA
 }
 
 // FUNCTION: GAMEMD 0x0052D610
-void FUN_0052D610(void)
+void Init_Unused_Stub_1(void)
 {
 }
 
 // FUNCTION: GAMEMD 0x0052D620
-void FUN_0052D620(void)
+void Init_Unused_Stub_2(void)
 {
 }
 
 // FUNCTION: GAMEMD 0x0052D630
-void FUN_0052D630(void)
+void Init_Unused_Stub_3(void)
 {
 }
 
@@ -2731,12 +2731,12 @@ void Title_Screen_Restore(bool force)
 }
 
 // FUNCTION: GAMEMD 0x00532130
-void FUN_00532130(void)
+void Leave_Game_Hook(void)
 {
 }
 
 // FUNCTION: GAMEMD 0x00532140
-void FUN_00532140(void)
+void Unused_Init_Hook(void)
 {
 }
 
