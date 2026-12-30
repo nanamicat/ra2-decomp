@@ -824,6 +824,7 @@ address,name,symbol,evidence
 0x0080F0C8,_com_error catchable type array,__CTA1?AV_com_error@@,COMSUPP comraise.obj count 1 with _com_error catchable type at 0x0080F0A8.
 0x0080F0D0,_com_error throw info,__TI1?AV_com_error@@,COMSUPP comraise.obj unwind function and catchable type array at 0x0080F0C8.
 0x0087CB14,_tmpoff,__tmpoff,Named reference in the complete independently located tmpfile.obj block; initialized data corroborated by the rmtmp.obj definition
+0x00B783D8,_old_pfxlen,__old_pfxlen,LIBCMT rmtmp.obj defines this unreferenced four-byte BSS word. The 409 DIR32 sites in native_crt_bss anchor 40 of 41 sections. Only the gap between ncommode.obj and asctime.obj fits the remaining section.
 0x00A8F91C,PaletteInterpolationTable,_PaletteInterpolationTable,Unchanged archived winasm.asm independently unique interpolation procedures agree on this relocation target; already-matched src/interpal.cpp corroborates the global
 0x00879124,LineBuffer,LineBuffer,Unchanged archived winasm.asm independently unique interpolation procedures agree on this relocation target
 0x00877D20,TopLine,TopLine,Unchanged archived winasm.asm independently unique interpolation procedures agree on this relocation target
