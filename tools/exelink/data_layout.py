@@ -464,19 +464,30 @@ def module_order(placed, retail_start, linked_start):
             "at_original_offset": sum(r - retail_start == l - linked_start for r, l in first)}
 
 
-def imports(image):
-    """[(DLL, [(import name or #ordinal, IAT slot VA)])] in the image's import directory order."""
+def imports(image, *, ranges=None):
+    """Imports in directory order, optionally recording the byte ranges actually parsed."""
     rva, out = image.directories[1][0], []
     while rva:
         raw = image.read(image.base + rva, 20)
         lookup, _, _, name, first = struct.unpack("<IIIII", raw)
+        if ranges is not None and (name or not any(raw)):
+            ranges.append((image.base + rva, 20))
         if not name:
             break
         entries, table = [], lookup or first
         while value := image.dword(image.base + table + 4 * len(entries)):
             text = f"#{value & 0xFFFF}" if value & 0x80000000 else image.cstring(value + 2)
             entries.append((text, image.base + first + 4 * len(entries)))
-        out.append((image.cstring(name).upper(), entries))
+            if ranges is not None and not (value & 0x80000000):
+                ranges.append((image.base + value, 2 + len(text) + 1))
+        dll = image.cstring(name)
+        if ranges is not None:
+            ranges.append((image.base + name, len(dll) + 1))
+            for start in {first, table}:
+                address = image.base + start
+                size = 4 * len(entries)
+                ranges.append((address, size + (4 if image.dword(address + size) == 0 else 0)))
+        out.append((dll.upper(), entries))
         rva += 20
     return out
 
@@ -667,11 +678,28 @@ def unknown_bytes(pieces, retail):
     return {name: retail.section(name)[2] - covered[name] for name in (".rdata", ".data") if retail.section(name)}
 
 
+def table_bytes(retail):
+    """Retail bytes explained independently of a placement map. Count shared names once."""
+    ranges = []
+    imports(retail, ranges=ranges)
+    addresses = {va: "imports" for start, size in ranges for va in range(start, start + size)}
+    debug = retail.base + retail.directories[6][0]
+    for va in range(debug, debug + 28 * len(debug_entries(retail)["stored"])):
+        addresses[va] = "debug_directory"
+    data, text = retail.section(".data"), retail.section(".text")
+    if data and text:
+        slots = scan_initialiser_slots(data[1], min(data[2], data[4]), retail.dword)
+        if all(text[1] <= fn < text[1] + text[2] for fn in slots):
+            for group in slots.values():
+                for start in group:
+                    addresses.update(dict.fromkeys(range(start, start + 4), "initialisers"))
+    return addresses
+
+
 def file_backed_gaps(pieces, retail, image=None):
     """Uncovered spans in the original. A unique byte match in the corresponding
     linked section is a location hint only. Never count it as source coverage."""
-    debug = retail.base + retail.directories[6][0]
-    debug_end = debug + 28 * len(debug_entries(retail)["stored"])
+    tables = table_bytes(retail)
     by_section = defaultdict(list)
     for section, va, size, *_ in pieces:
         if size > 0:
@@ -700,13 +728,23 @@ def file_backed_gaps(pieces, retail, image=None):
             _, base, extent, offset, width = linked
             limit = offset + min(extent, width)
         spans = []
+        totals = Counter()
+        outside = 0
         for lo, hi in gaps:
             size = hi - lo
             data = retail.read(lo, size)
             span = {"address": lo, "size": size, "nonzero": size - data.count(0)}
-            overlap = min(hi, debug_end) - max(lo, debug)
-            if overlap > 0:
-                span["debug_directory_bytes"] = overlap
+            # Do not count the entire span as table data. A gap can straddle
+            # padding, a table and an unrelated definition.
+            covered = Counter(tables[va] for va in range(lo, hi) if va in tables)
+            if covered:
+                span["table_bytes"] = dict(covered)
+                if covered["debug_directory"]:
+                    span["debug_directory_bytes"] = covered["debug_directory"]
+                totals.update(covered)
+                span["nonzero_outside_tables"] = sum(b != 0 and va not in tables
+                                                     for va, b in enumerate(data, lo))
+            outside += span.get("nonzero_outside_tables", span["nonzero"])
             if linked and span["nonzero"]:
                 pos = image.data.find(data, offset, limit)
                 if pos >= 0 and image.data.find(data, pos + 1, limit) < 0:
@@ -716,6 +754,8 @@ def file_backed_gaps(pieces, retail, image=None):
         result[name] = {"bytes": sum(span["size"] for span in spans),
                         "nonzero": sum(span["nonzero"] for span in spans),
                         "spans": spans}
+        if totals:
+            result[name].update(table_bytes=dict(totals), nonzero_outside_tables=outside)
     return result
 
 

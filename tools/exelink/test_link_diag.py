@@ -620,6 +620,14 @@ class LinkDiagTests(unittest.TestCase):
         self.assertIn(".rdata uncovered file-backed bytes: 6 (2 nonzero)", text)
         self.assertIn(".rsrc   original       16  linked        -", text)
 
+        data["project_data_without_original_address"] = {}
+        data["file_backed_gaps"][".rdata"].update(table_bytes={"imports": 4}, nonzero_outside_tables=1)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            link_diag.print_data_layout(data)
+        self.assertIn("unmeasured: 0 project data symbols", out.getvalue())
+        self.assertIn("imports 4; nonzero bytes outside tables: 1", out.getvalue())
+
     def test_wine_path(self):
         self.assertEqual(link_diag.wine_path("/x/y.obj"), "Z:\\x\\y.obj")
         self.assertEqual(link_diag.unix_object("Z:\\x\\y.obj", Path("/o")), "/x/y.obj")

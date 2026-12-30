@@ -458,6 +458,42 @@ class ImageTests(unittest.TestCase):
         retail = data_layout.Image(pe([(".rdata", 0x1000, bytes(8) + record * 3)], {6: (0x1008, 28)}))
         gap, = data_layout.file_backed_gaps([], retail)[".rdata"]["spans"]
         self.assertEqual((gap["size"], gap["debug_directory_bytes"]), (92, 84))
+        self.assertEqual(gap["table_bytes"], {"debug_directory": 84})
+        self.assertEqual(gap["nonzero_outside_tables"], 0)
+
+    def test_gap_counts_only_parsed_imports_and_skips_covered_bytes(self):
+        body, directory, iat = import_section(0x1000, [("A.dll", ["Test", 7])])
+        body = bytearray(body)
+        # Put a separate lookup table in the gap between the IAT and the directory.
+        struct.pack_into("<I", body, 0x80, 0x1020)
+        body[0x20:0x2C] = body[:12]
+        body[0x40] = 1
+        body[-1] = 2
+        retail = data_layout.Image(pe([(".rdata", 0x1000, body)], {1: directory, 12: iat}))
+        pieces = [(".rdata", 0x401000, 4), (".rdata", 0x401140, 4)]
+        gaps = data_layout.file_backed_gaps(pieces, retail)[".rdata"]
+        # IAT remainder, ILT, descriptor and terminator, hint/name, DLL name.
+        self.assertEqual(gaps["table_bytes"], {"imports": 8 + 12 + 40 + 7 + 6})
+        self.assertEqual(gaps["nonzero_outside_tables"], 2)
+        self.assertEqual(gaps["spans"][0]["nonzero_outside_tables"], 1)
+        self.assertEqual(gaps["bytes"], len(body) - 8)
+        # An absent ILT shares the IAT. No byte is counted twice.
+        struct.pack_into("<I", body, 0x80, 0)
+        retail = data_layout.Image(pe([(".rdata", 0x1000, body)], {1: directory, 12: iat}))
+        self.assertEqual(data_layout.file_backed_gaps(pieces, retail)[".rdata"]["table_bytes"],
+                         {"imports": 8 + 40 + 7 + 6})
+
+    def test_gap_counts_only_a_terminated_table_of_code_addresses(self):
+        def gaps(*values):
+            body = struct.pack("<" + "I" * len(values), *values)
+            retail = data_layout.Image(pe([(".text", 0x1000, bytes(64)), (".data", 0x2000, body)]))
+            return data_layout.file_backed_gaps([(".data", 0x402008, 4)], retail)[".data"]
+
+        result = gaps(0, 0x401010, 0x401020, 0x401010, 0, 123)
+        self.assertEqual(result["table_bytes"], {"initialisers": 8})
+        self.assertEqual(result["nonzero_outside_tables"], 1)
+        self.assertNotIn("table_bytes", gaps(0, 0x401010, 0x402000, 0))
+        self.assertNotIn("table_bytes", gaps(0, 0x401010, 0x401020))
 
     def test_import_thunks_by_name(self):
         _, rows = data_layout.read_map(MAP)

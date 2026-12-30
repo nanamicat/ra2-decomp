@@ -30,8 +30,9 @@ uv run tools/exelink/link.py --hybrid --source-data --search-literals
   tail (from the toolchain's own `LIB/`). It also writes `build/exelink/gamemd_1001.exe`, your
   exe with the post-link changes in `data/exe_patches.csv` put back. Every comparison is
   against that file, so the target is retail 1.001 whichever build you own.
-- `build.py` compiles exactly as `tools/check.py` does, plus `/Gy`. `/Gy` puts every function
-  in its own COMDAT so `/ORDER` can place it; it changes how code is packaged, not the code.
+- `build.py` uses the checker's flags plus `/Gy` to put each function in its own COMDAT
+  for `/ORDER`. The pinned build also uses `/Z7` on the same five sources as
+  `--retail-text` to retain their local constants.
   The default build also gives MASM code a COMDAT key for `/ORDER`.
   With `--retail-text`, all MASM code stays in ordinary sections. The native
   link uses no `/ORDER` file. The archive splits, retirement of replaced code
@@ -77,7 +78,11 @@ the first drift, the longest run in retail order, the functions outside that run
 
 ```sh
 uv run tools/exelink/build.py --group-text
+uv run tools/exelink/prepare.py --objdir build/exelink/obj_grouped_<profile>
+uv run tools/exelink/native_placement.py --objdir build/exelink/obj_grouped_<profile> \
+  --out build/exelink/native/placement.json
 uv run tools/exelink/link_diag.py --strict --retail-order --opt NOREF \
+  --placement build/exelink/native/placement.json \
   --objdir build/exelink/obj_grouped_<profile> --out build/exelink/layout
 ```
 
@@ -165,18 +170,32 @@ that address. This byte match cannot establish which symbol supplied it.
 including records the stripped header no longer counts. Both fields are
 optional and leave coverage totals unchanged.
 
-With the retail CD executable and the DirectX 6.1 GUID library, the native link at
-`b49e0c10` places every known data symbol at its original offset:
+When a gap overlaps a known table, `table_bytes` counts the bytes occupied by
+import records, stored debug directory entries and startup slots.
+`nonzero_outside_tables` counts the remaining nonzero bytes. Both fields appear
+on the affected spans and on their section totals. A zero outside a table can
+be padding or a zero-valued definition. These diagnostics leave the span and
+source coverage totals intact.
+
+With the Steam 1.001 input restored by `prepare.py`, the DirectX 6.1 GUID library,
+`--retail-text` and `--strict --retail-link --opt NOREF`, the native map places
+every known data symbol at its original offset. The two ATL selectany definitions
+that precede `_pModule` contribute once each despite appearing in four objects.
 
 | section | known | at the original offset | in order |
 |---------|------:|-----------------------:|---------:|
-| .rdata  | 7,187 | 7,187                  | 7,187    |
-| .data   | 9,194 | 9,194                  | 9,194    |
-| .bss    | 5,677 | 5,677                  | 5,677    |
+| .rdata  | 7,247 | 7,247                  | 7,247    |
+| .data   | 9,200 | 9,200                  | 9,200    |
+| .bss    | 5,679 | 5,679                  | 5,679    |
 
 All 14,034 vtable slots point at their original targets, all 3,944 initialisers sit in their
 original `.CRT$XCU` slots, and all 371 imports sit in their original IAT slots, in the same 15
-DLLs in the same order. 1,088 bytes of `.rdata` and 2,541 of `.data` come from no placed piece.
+DLLs in the same order. Of the 20,284 file-backed bytes outside the native `.rdata`
+map, 9,436 belong to import records and 84 to the debug directory. Of the 30,703
+outside the native `.data` map, 15,776 belong to initialisers. All other uncovered
+file-backed bytes are zero. The pinned source-data map leaves 844 bytes in
+`.rdata` (including the 84-byte debug directory) and 451 file-backed bytes in
+`.data`. The Steam resource section differs from the CD release.
 
 #### CodeView object profile
 
@@ -189,7 +208,9 @@ Pass the printed object directory to `prepare.py`, `link.py` or
 This reproduces file-backed constants that VC6 drops from its ordinary
 release objects. For example, the 35 block-local Dropship UI constants
 at `0x007E8380` through `0x007E840B` are present with `/Z7`.
-The default object and checker profiles keep their existing flags.
+The pinned and retail text profiles retain 204 bytes of constants with selective
+`/Z7` in Anim, Bullet, Dropship, TAction and Terrain. The ordinary checker
+and `--group-text` profiles keep their existing flags.
 
 #### The original's link settings
 
