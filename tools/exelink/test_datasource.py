@@ -118,6 +118,30 @@ class CandidateTests(Fixture):
         placed, _ = self.run_candidates(obj, {"_left": start, "_right": start + 4})
         self.assertEqual(len(placed), 2)
         self.assertTrue(all("alignment" not in piece for piece in placed))
+        self.assertEqual(datasource.section_boundaries(placed), ({start: (".rdata", 8)}, {start + 8: ".rdata"}))
+        for fragment in (placed[:1], placed[1:], [placed[0], dict(placed[1], object="other.obj")],
+                         [placed[0], dict(placed[1], va=start + 8)], [dict(placed[0], size=3), placed[1]]):
+            with self.subTest(fragment=fragment):
+                self.assertEqual(datasource.section_boundaries(fragment), ({}, {}))
+
+    def test_padding_between_two_multi_symbol_inputs_requires_every_piece(self):
+        va = DATA + 0x100
+        self.retail.patch(va, b"abc" + bytes(5) + b"defg")
+        obj = build([(".data", 0x40400040, b"abc", []), (".data", 0x40400040, b"defg", [])],
+                    [("a", 0, 1, 2, None), ("b", 2, 1, 2, None),
+                     ("c", 0, 2, 2, None), ("d", 2, 2, 2, None)])
+        pieces, rejected = self.run_candidates(obj, {"a": va, "b": va + 2, "c": va + 8, "d": va + 10})
+        self.assertEqual(rejected, [])
+        for selected in (pieces, pieces[1:], pieces[:-1]):
+            padding = []
+            parts = hybrid.region_sections(".data", hybrid.DATA_FLAGS, va, 12, self.retail, selected, padding)
+            if len(selected) == 4:
+                self.assertEqual(padding, [[".data", va + 3, 5, "linker", "alignment before c"]])
+                self.assertEqual([part[2] for part in parts], [b"ab", b"c", b"de", b"fg"])
+                self.assertEqual(parts[2][1] & 0x00F00000, coffgen.ALIGN[8])
+            else:
+                self.assertEqual(padding, [])
+                self.assertEqual(b"".join(part[2] for part in parts), self.retail.fill(va, 12))
 
     def literal(self, at, size=4):
         return bytes(self.retail.fill(at, size))

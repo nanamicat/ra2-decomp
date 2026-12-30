@@ -194,6 +194,49 @@ def _prune(accepted):
         dropped += drop
 
 
+def record_input(piece, sec, number, raw, offset=0):
+    """Keep the originating COFF extent, including when a plain section has several labels."""
+    if sec["uninitialized"] or sec["name"].partition("$")[0] not in (".rdata", ".data"):
+        return
+    align = coffgen.section_alignment(raw, number)
+    if align not in coffgen.ALIGN:
+        return
+    if offset == 0 and piece["size"] == sec["raw_size"]:
+        piece["input_section"] = sec["name"]
+        piece["alignment"] = align
+    else:
+        piece["input_part"] = (number, sec["name"], offset, sec["raw_size"], align)
+
+
+def section_boundaries(pieces):
+    """Starts and ends of complete inputs in the final, address-sorted placement.
+
+    A plain section can lose a label during pruning or overlap resolution. Require
+    every byte, in COFF order and at a common base, before using either boundary.
+    """
+    starts, ends = {}, {}
+    run = None
+    for p in pieces:
+        va, size = p["va"], p["size"]
+        if "input_section" in p:
+            starts[va] = (p["input_section"], p["alignment"])
+            ends[va + size] = p["input_section"]
+        if "input_part" not in p:
+            run = None
+            continue
+        number, name, offset, total, align = p["input_part"]
+        key = (p["object"], number, name, va - offset, total, align)
+        if offset and run != (key, offset):
+            run = None
+            continue
+        run = key, offset + size
+        if offset + size == total:
+            starts[va - offset] = (name, align)
+            ends[va + size] = name
+            run = None
+    return starts, ends
+
+
 def _verified_prefix(sec, data, symbols, address_of, retail, regions):
     """MASM can omit an unreferenced label at the start of an initialized section.
 
@@ -413,11 +456,7 @@ def _scan(path, parsed, final, address_of, resolver, retail, regions, search, in
             piece = {"names": [m[2]["name"] for m in members], "offsets": [m[0] - start for m in members],
                      "kind": kind, "va": va, "size": size,
                      "data": body, "relocs": relocs, "object": path.name, "region": where}
-            if start == 0 and size == sec["raw_size"] and sec["name"].partition("$")[0] in (".rdata", ".data"):
-                align_code = (flags >> 20) & 15
-                if 1 <= align_code <= 5:
-                    piece["input_section"] = sec["name"]
-                    piece["alignment"] = 1 << (align_code - 1)
+            record_input(piece, sec, secno, data, start)
             accept(piece, sec["name"], member_idx, gives, needs, by_inference)
     return accepted, rejected
 

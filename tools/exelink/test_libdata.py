@@ -107,6 +107,9 @@ class LibraryDataTests(unittest.TestCase):
         self.retail.patch(LEAF, b"archive string")
         pieces = libdata.available(self.member(sections, symbols), [])
         table, leaf = sorted(pieces, key=lambda p: -p["va"])
+        self.assertEqual(datasource.section_boundaries(pieces),
+                         ({TABLE: (".data", 4), LEAF: (".rdata", 4)},
+                          {TABLE + 10: ".data", LEAF + 14: ".rdata"}))
         self.assertEqual((table["data"], table["relocs"]),
                          (sections[0][2], [(0, f"_str@pin{LEAF:08X}", DIR32)]))
         self.assertEqual((leaf["va"], leaf["data"], leaf["origin"]), (LEAF, b"archive string", "library"))

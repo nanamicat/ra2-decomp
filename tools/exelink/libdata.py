@@ -8,6 +8,7 @@ from pathlib import Path
 
 import coffgen
 import crt_ident
+import datasource
 import paths
 import pindata
 from verify_vtable import IMAGE_SYM_CLASS_WEAK_EXTERNAL, VerifyError, parse_coff_bytes, resolve_symbol
@@ -57,6 +58,8 @@ def section_piece(owner, number, parsed, base, address, retail, regions, *, link
     result = {"object": owner, "origin": "library", "va": base, "size": size, "data": body, "relocs": relocs,
             "names": [name for _, name in labels], "offsets": [off for off, _ in labels],
             "region": where, "kind": "bss" if where == "bss" else "global"}
+    if where == "file":
+        datasource.record_input(result, sec, number, raw)
     if where == "file" and archive_rtti_comdat(parsed, number, labels):
         result["_archive_rtti"] = sec["name"]
     return result

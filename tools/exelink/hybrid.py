@@ -34,6 +34,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import coffgen  # noqa: E402
+import datasource  # noqa: E402
 import taillink  # noqa: E402
 from verify_vtable import DEFAULT_TOTALS, VerifyError, load_pe  # noqa: E402
 
@@ -150,7 +151,7 @@ def write_object(sections, definitions=None):
 def region_sections(name, flags, va, size, retail, pieces, linker_padding=None):
     """Tile a region with source definitions, native section alignment and retail fill."""
     out, cursor = [], va
-    previous = None
+    starts, ends = datasource.section_boundaries(pieces)
 
     def add(data, length, relocs=(), alignment=1):
         section_flags = flags
@@ -165,11 +166,10 @@ def region_sections(name, flags, va, size, retail, pieces, linker_padding=None):
         alignment = 1
         if gap:
             fill = retail.fill(cursor, gap)
-            align = p.get("alignment", 1)
-            section = p.get("input_section", "")
-            if (previous and section.partition("$")[0] == name and previous.get("input_section") == section
+            section, align = starts.get(p["va"], ("", 1))
+            if (section.partition("$")[0] == name and ends.get(cursor) == section
                     and gap == (-cursor) % align and not any(fill)):
-                # Both pieces are complete input sections. Give the following section
+                # Both inputs are complete. Give the following section
                 # its original COFF alignment and let LINK supply the intervening bytes.
                 alignment = align
                 if linker_padding is not None:
@@ -178,7 +178,6 @@ def region_sections(name, flags, va, size, retail, pieces, linker_padding=None):
                 add(fill, gap)
         add(p["data"], p["size"], p["relocs"], alignment)
         cursor = p["va"] + p["size"]
-        previous = p
     if cursor < va + size or not out:
         add(retail.fill(cursor, va + size - cursor), va + size - cursor)
     return out
