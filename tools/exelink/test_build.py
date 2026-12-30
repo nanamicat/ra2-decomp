@@ -64,6 +64,32 @@ class PartialBuildTests(unittest.TestCase):
         self.assertEqual(build.main(["--only", str(self.other)]), 0)
         self.assertEqual(self.compile.call_count, 1)
 
+    def test_partial_pinned_rebuild_refreshes_changed_codeview_selection(self):
+        selected = self.other.with_name("anim.cpp")
+        selected.touch()
+        self.assertEqual(build.main([]), 0)
+
+        def flags():
+            return {call.args[0]: call.kwargs["extra"] for call in self.compile.call_args_list}
+
+        self.assertEqual(flags()[selected], ("/Gy", "/Z7"))
+        self.assertEqual(flags()[self.other], ("/Gy",))
+        # Simulate an object index from before the selection was recorded.
+        path = self.objdir / "objects.json"
+        index = json.loads(path.read_text())
+        del index["codeview_sources"]
+        path.write_text(json.dumps(index))
+        args = ["--only", str(self.other)]
+        self.compile.reset_mock()
+        self.assertEqual(build.main(args), 0)
+        self.assertEqual(flags()[selected], ("/Gy", "/Z7"))
+        self.compile.reset_mock()
+        self.assertEqual(build.main(args), 0)
+        self.assertNotIn(selected, flags())
+        with patch.object(build, "RETAIL_CODEVIEW_SOURCES", set()):
+            self.assertEqual(build.main(args), 0)
+            self.assertEqual(flags()[selected], ("/Gy",))
+
     def test_retail_text_refreshes_legacy_assembly_once(self):
         with patch.object(build, "grouped_profile", return_value=(self.objdir, set())):
             self.assertEqual(build.main([]), 0)

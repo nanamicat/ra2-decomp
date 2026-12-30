@@ -4,8 +4,8 @@
 
 Each .cpp is compiled as tools/check.py compiles it (the fixed flags, the header
 directory it prepares) plus /Gy, which puts every function in its own COMDAT so /ORDER can place it at its
-address; it changes how the code is packaged, not the code. Each archived .asm is assembled the
-same way as the checker does, split where data/asm_objects.csv says the original began a new object
+address. The pinned and retail text profiles retain selected local constants with /Z7.
+Each archived .asm is assembled as the checker does, split where data/asm_objects.csv says the original began a new object
 at one of its routines. The retail text profile keeps MASM code in ordinary sections.
 Other profiles mark all code for function ordering. An archive
 routine that src/ra2asm/ rebuilds as the original has it is retired from the archive's object, so the
@@ -100,6 +100,14 @@ def main(argv=None):
     todo = list(dict.fromkeys(p.resolve() for p in args.only)) if args.only else all_sources
     index_path = objdir / "objects.json"
     previous = json.loads(index_path.read_text()) if args.only and index_path.is_file() else {}
+    # The pinned profile uses a stable directory. Refresh objects built
+    # before local constants were retained, even on a partial rebuild.
+    pinned = args.group_text is None and not args.retail_text and not args.codeview
+    if pinned and args.only:
+        changed = RETAIL_CODEVIEW_SOURCES ^ set(previous.get("codeview_sources", ()))
+        todo.extend(src for src in all_sources if src not in todo
+                    and src.relative_to(paths.ROOT).as_posix() in changed
+                    and (objdir / src.relative_to(paths.ROOT).with_suffix(".obj")).is_file())
     # Refresh cached assembly if an old index predates retirement tracking
     # or the retail profile still has /ORDER keys on every MASM section.
     cached_asm = [src for src in all_sources if args.only and src.suffix == ".asm" and src not in todo
@@ -117,7 +125,7 @@ def main(argv=None):
         extra = ()
         if src.suffix == ".cpp":
             extra = () if use_group else ("/Gy",)
-            if args.codeview or (args.retail_text and rel.as_posix() in RETAIL_CODEVIEW_SOURCES):
+            if args.codeview or ((pinned or args.retail_text) and rel.as_posix() in RETAIL_CODEVIEW_SOURCES):
                 extra += ("/Z7",)
         obj, log = check.compile_source(src, headers=headers, out=objdir / rel.with_suffix(".obj"),
                                         extra=extra, flags=grouped_flags() if use_group else None)
@@ -164,6 +172,8 @@ def main(argv=None):
     index["reconstructed_exports"] = rebuilt
     if args.retail_text:
         index["plain_asm"] = True
+    if pinned:
+        index["codeview_sources"] = sorted(RETAIL_CODEVIEW_SOURCES)
     index_path.write_text(json.dumps(index, indent=1) + "\n")
     print(f"{len(objects)} objects in {objdir}; {len(failed)} sources failed")
     for rel, tail in failed:
