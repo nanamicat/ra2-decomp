@@ -105,6 +105,32 @@ class Retail:
         return iat, descriptors, terminator, (ilt_lo, ilt_hi - ilt_lo), (ilt_hi, 0)
 
 
+def record_debug_layout(pieces, retail):
+    """Use the CD metadata recipe only for a complete, unclaimed debug directory.
+
+    The stripped header advertises just MISC. The two adjacent descriptors
+    for the discarded FPO and CodeView streams still occupy space in .rdata.
+    """
+    import retail_cd
+
+    address, size = retail.directory(6)
+    iat, width = retail.directory(12)
+    imports, _ = retail.directory(1)
+    start, virtual, _, raw = retail.by_name[".rdata"]
+    data = retail_cd.debug_descriptors()
+    end = address + len(data)
+    if (size != retail_cd.DEBUG_ENTRY.size or iat != start or not width
+            or address != (iat + width + 15) & ~15
+            or end > min(imports, start + min(virtual, raw))
+            or retail.fill(address, len(data)) != data):
+        return
+    if any(p["va"] < end and address < p["va"] + p["size"] for p in pieces):
+        return
+    pieces.append({"object": "LINK", "names": [], "description": "stripped debug directory",
+                   "origin": "layout", "kind": "debug_directory", "va": address, "size": len(data),
+                   "region": "file", "relocs": [], "data": data})
+
+
 def write_object(sections, definitions=None):
     """COFF object from [(name, flags, data or None, size) or (.., relocs)]: relocations are
     [(offset, symbol name, type)]. definitions maps internal relocation targets to

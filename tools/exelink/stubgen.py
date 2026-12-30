@@ -938,6 +938,7 @@ def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents
                                                   rejected_extents=data_reject, search_guids="guid" in data_search))
         from winasm_order import record_table_layout
         record_table_layout(data_pieces, objdir, index, manifest, retail.fill)
+        hybrid_module.record_debug_layout(data_pieces, retail)
         data_pieces.sort(key=lambda p: p["va"])
         for piece in data_pieces:   # data targets of a piece are absolute, like the references of matched code
             for _, tname, _ in piece["relocs"]:

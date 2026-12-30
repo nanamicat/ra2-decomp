@@ -13,6 +13,7 @@ import coffgen
 import hybrid
 import link_diag
 import pindata
+import retail_cd
 from test_pindata import build_object, sym
 from verify_vtable import parse_coff
 import paths
@@ -55,6 +56,40 @@ class FakeRetail(hybrid.Retail):
 
 
 class DataObjectTests(unittest.TestCase):
+    def test_stripped_debug_directory_is_generated_as_layout(self):
+        retail = FakeRetail()
+        va = RDATA + 0x20
+        struct.pack_into("<II", retail.pe, 0x80 + 0x78 + 8 * 6, va - 0x400000, 28)
+        records = retail_cd.debug_descriptors()
+        retail.patch(va, records)
+        pieces = []
+        hybrid.record_debug_layout(pieces, retail)
+        piece, = pieces
+        self.assertEqual((piece["va"], piece["size"], piece["origin"], piece["names"]),
+                         (va, 84, "layout", []))
+        self.assertEqual(piece["data"], records)
+        # The COFF contribution comes from the plan, even if the input changes.
+        retail.patch(va, bytes(84))
+        obj, _ = hybrid.data_object(retail, pieces)
+        self.assertIn(records, obj)
+
+    def test_debug_layout_requires_all_records_and_their_original_position(self):
+        va = RDATA + 0x20
+        for offset, size, change, occupied in ((0, 84, None, False), (4, 28, None, False),
+                                                (0, 28, 0, False), (0, 28, 28, False),
+                                                (0, 28, 83, False), (0, 28, None, True)):
+            with self.subTest(offset=offset, size=size, change=change, occupied=occupied):
+                retail = FakeRetail()
+                struct.pack_into("<II", retail.pe, 0x80 + 0x78 + 8 * 6, va + offset - 0x400000, size)
+                records = bytearray(retail_cd.debug_descriptors())
+                if change is not None:
+                    records[change] ^= 1
+                retail.patch(va + offset, records)
+                pieces = [{"va": va + 83, "size": 1}] if occupied else []
+                before = list(pieces)
+                hybrid.record_debug_layout(pieces, retail)
+                self.assertEqual(pieces, before)
+
     def test_debug_directory_leaves_its_bytes_out_of_the_plain_rdata(self):
         retail = FakeRetail()
         _, plain = hybrid.data_object(retail)
