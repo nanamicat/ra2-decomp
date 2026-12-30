@@ -105,6 +105,27 @@ class CheckMapTests(unittest.TestCase):
 
 
 class PlanTailTests(unittest.TestCase):
+    def test_only_a_verified_crt_boundary_raises_the_member_copy_alignment(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            rows = []
+            for library, symbol, address, size in [
+                    ("LIBCMT.LIB", "_abort", "0x1000", 17),
+                    ("COMSUPP.LIB", "?_com_issue_error@@YGXJ@Z", "0x1020", 4)]:
+                obj = coffgen.ObjectWriter()
+                obj.add_code_comdat([symbol], size, 4)
+                (root / library).write_bytes(archive([("a.obj", obj.build())]))
+                rows.append({"addr": address, "len": size, "align": 4, "library": library,
+                             "member_index": 0, "member": "a.obj", "section": 1,
+                             "comdat": True, "symbols": [[symbol, 0]]})
+            original = (root / "COMSUPP.LIB").read_bytes()
+            for fill, expected in [(0xcc, 16), (0x90, 4)]:
+                plan = taillink.plan_tail({"thunks": [], "sections": rows}, root, 0x1000, root / "out",
+                                         read_retail=lambda va, n: bytes([fill]) * n)
+                copies = {p.stem: coffgen.section_alignment(p.read_bytes(), 1) for p in plan["objects"]}
+                self.assertEqual(copies, {"comsupp_0000": expected, "libcmt_0000": 4})
+                self.assertEqual((root / "COMSUPP.LIB").read_bytes(), original)
+
     def test_members_are_copied_and_ordered(self):
         layout = {"thunks": [{"addr": "0x1000", "name": "_thunk@0"}],
                   "sections": [{"addr": "0x1010", "len": 8, "align": 16, "library": "T.LIB", "member_index": 0,

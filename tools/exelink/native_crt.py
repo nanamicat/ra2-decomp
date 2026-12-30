@@ -85,11 +85,15 @@ def write_archive(source, destination, edit, *, verify_only=False):
     return destination
 
 
-def runtime_alignments(rows, read_retail):
+def runtime_alignments(rows, read_retail, *, strict=True):
     """Check the alignment fill at the boundary between LIBCMT and COMSUPP."""
     entry = "?_com_issue_error@@YGXJ@Z"
     by_symbol = {name: row for row in rows for name, offset in row["symbols"] if offset == 0}
     if entry not in by_symbol or read_retail is None:
+        return {}
+    if "_abort" not in by_symbol:
+        if strict:
+            raise ValueError("missing _abort before COMSUPP")
         return {}
     row, previous = by_symbol[entry], by_symbol["_abort"]
     address = int(row["addr"], 16)
@@ -98,7 +102,9 @@ def runtime_alignments(rows, read_retail):
     if (row["library"].casefold() != "comsupp.lib" or not 0 < address - end < alignment
             or address != ((end + alignment - 1) & ~(alignment - 1))
             or read_retail(end, address - end) != b"\xcc" * (address - end)):
-        raise ValueError("unexpected alignment between LIBCMT and COMSUPP")
+        if strict:
+            raise ValueError("unexpected alignment between LIBCMT and COMSUPP")
+        return {}
     return {address: alignment}
 
 

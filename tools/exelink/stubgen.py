@@ -54,6 +54,7 @@ import import_thunks
 import pindata
 import rttimap
 import taillink
+import winasm_order
 from verify_vtable import VerifyError, parse_coff
 from coff_equivalence import plan_folds
 import paths  # noqa: E402
@@ -566,8 +567,38 @@ def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents
         align = coffgen.section_alignment(parsed[0], sections[0])
         return min(align, va & -va) if va in asm_heads else align
 
-    def remaining_fill(va, size, align, next_symbol):
-        padding = native_text_padding(va, retail.fill(va, size), align)
+    archived = {va for va in asm_heads if va in provider and Path(provider_rows[va]["tu"]).parent == Path("src")}
+    paragraphs = set()
+
+    def reconstructed_padding(va, size, slot):
+        if not hybrid or va not in asm_heads or va + slot not in provider or (va + slot) % 16:
+            return None
+        row = provider_rows[va]
+        source = Path(row["tu"])
+        if source.parent != Path("src/ra2asm"):
+            return None
+        # As in the grouped link, the padding can belong to the MASM
+        # routine itself or to its same-name C++ host in the parent TU.
+        hosts = {tu_object.get(row["tu"]), tu_object.get(f"src/{source.stem}.cpp")}
+        for obj in defined_in.get(row["sym"], ()):
+            if obj not in hosts:
+                continue
+            pad = hybrid_module.compiled_nop_padding(parsed_of(obj), row["sym"], size, slot)
+            if pad and pad == retail.fill(va + size, len(pad)):
+                origin = obj.relative_to(objdir).as_posix()
+                text_pieces.append([va + size, len(pad), "project", "NOP padding from " + origin])
+                return pad
+        return None
+
+    def remaining_fill(va, size, align, next_symbol, previous=None):
+        data = retail.fill(va, size)
+        # Apply the same paragraph alignment as the native build, but only
+        # between placed archive contributions with an entirely INT3 gap.
+        if (previous in archived and va + size in archived
+                and winasm_order.paragraph_gap(va, va + size, align) and data == b"\xcc" * size):
+            paragraphs.add(va + size)
+            align = 16
+        padding = native_text_padding(va, data, align)
         start = va + size - padding
         if padding:
             text_pieces.append([start, padding, "linker", "LINK alignment before " + next_symbol])
@@ -594,12 +625,13 @@ def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents
                 length = slot - size
                 following = va + slot
                 if hybrid and following in provider:
-                    length = remaining_fill(va + size, length, project_alignment(following), provider[following])
+                    length = remaining_fill(va + size, length, project_alignment(following), provider[following], va)
                 if length:
                     filler = f"?gap_{va:08X}@@YAXXZ"
-                    writer.add_code_comdat([filler], length, 1, fill=code_fill(va + size, length))
+                    pad = reconstructed_padding(va, size, slot) if length == slot - size else None
+                    writer.add_code_comdat([filler], length, 1, fill=pad or code_fill(va + size, length))
                     order.append(filler)
-                    placed.append({"addr": f"0x{va + size:X}", "symbol": filler, "kind": "filler",
+                    placed.append({"addr": f"0x{va + size:X}", "symbol": filler, "kind": "padding" if pad else "filler",
                                    "len": f"0x{length:X}"})
             continue
         names = sorted(n for n in names_at.get(va, ()) if n not in library_names and n not in provided_names
@@ -619,28 +651,23 @@ def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents
         placed.append({"addr": f"0x{va:X}", "symbol": key, "kind": "stub", "len": f"0x{slot:X}",
                        "names": len(names) - 1})
 
-    realign = {}
-    # An assembly object in the engine block starts at its retail address, which can be less
-    # aligned than MASM's segment (an object that follows another's last routine directly).
-    for va in sorted(v for v in asm_heads if v in provider and not (order_tail and v >= first)):
-        obj, sym = tu_object[provider_rows[va]["tu"]], provider_rows[va]["sym"]
-        section = next(x for x in parsed_of(obj)[2].values() if x["name"] == sym)["section"]
-        if coffgen.section_alignment(obj.read_bytes(), section) > va & -va:
-            realign.setdefault(obj, []).append((section, va & -va))
     if order_tail:
         # Westwood's assembly after the library keeps its retail address among the library's
         # sections: plain .text, with the alignment that address has where its own is stricter.
-        tail_project = []
-        for va in sorted(v for v in asm_heads if v in provider and v >= first):
-            obj, sym = tu_object[provider_rows[va]["tu"]], provider[va]
-            section = next(x for x in parsed_of(obj)[2].values() if x["name"] == sym)["section"]
-            tail_project.append((va, trimmed.get(va, comdat_size.get(sym, 0)), sym))
-            realign.setdefault(obj, []).append((section, va & -va))
+        tail_project = [(va, trimmed.get(va, comdat_size.get(provider[va], 0)), provider[va])
+                        for va in sorted(asm_heads) if va in provider and va >= first]
         engine_end = max(va + slot for va, slot, _ in layout)
-        tail_plan = taillink.plan_tail(tail_layout, libdir or paths.LIBDIR,
-                                  engine_end, out / "tail", tail_project)
+        tail_plan = taillink.plan_tail(tail_layout, libdir or paths.LIBDIR, engine_end, out / "tail",
+                                      tail_project, read_retail=retail.fill if hybrid else None)
         incoming = {}
         if hybrid:
+            # An extracted thunk has a real COFF alignment. Only a verified
+            # archive member will be emitted with that alignment below.
+            thunks = [] if library_imports else tail_plan["thunks"]
+            verified = import_thunks.verified_thunks(import_archives, thunks, retail)
+            for name, addr in thunks:
+                if name in verified:
+                    incoming[addr] = (verified[name][1], name)
             gap_ends = {int(name[9:17], 16) + size for name, size in tail_plan["fillers"]}
             for va, _, symbol in tail_plan["project_sections"]:
                 incoming[va] = (project_alignment(va), symbol)
@@ -652,10 +679,11 @@ def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents
                     incoming[va] = (coffgen.section_alignment(obj.read_bytes(), s["section"]), symbol)
         omitted = set()
         retained = []
+        project_ends = {va + size: va for va, size, _ in tail_plan["project_sections"]}
         for name, size in tail_plan["fillers"]:
             va = int(name[9:17], 16)
             if va not in names_at and va + size in incoming:
-                size = remaining_fill(va, size, *incoming[va + size])
+                size = remaining_fill(va, size, *incoming[va + size], previous=project_ends.get(va))
             if size:
                 writer.add_code_comdat([name], size, 1, fill=code_fill(va, size))
                 retained.append((name, size))
@@ -682,8 +710,6 @@ def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents
             # When using pinned import tables, keep each verified archive thunk's actual code
             # and COFF relocation. Unverified thunks stay retail fill. Native library_imports
             # pulls the original import members and their tables together.
-            thunks = [] if library_imports else tail_plan["thunks"]
-            verified = import_thunks.verified_thunks(import_archives, thunks, retail)
             for name, addr in thunks:
                 if name in verified:
                     body, align, reloc, slot, _ = verified[name]
@@ -715,6 +741,19 @@ def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents
                          and n in library_names and n not in pin_plan["global"]}
             pin_plan["global"].update(moved)
             pin_plan["report"]["call_pins_for_library_names"] = {n: f"0x{va:X}" for n, va in sorted(moved.items())}
+
+    # Some segments follow another routine directly and need less than
+    # MASM's alignment. Only verified paragraph gaps can raise it.
+    realign = {}
+    for va in sorted(asm_heads.intersection(provider)):
+        row = provider_rows[va]
+        obj = tu_object[row["tu"]]
+        raw, _, symbols, _ = parsed_of(obj)
+        section = next(x for x in symbols.values() if x["name"] == row["sym"])["section"]
+        compiled = coffgen.section_alignment(raw, section)
+        align = 16 if va in paragraphs else min(compiled, va & -va)
+        if compiled != align or (order_tail and va >= first):
+            realign.setdefault(obj, []).append((section, align))
 
     # Unordered code stubs: bound names in .text outside the ordered block
     # (CRT placeholders, thunks) and still-unresolved function names.
@@ -873,7 +912,7 @@ def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents
             data = coffgen.truncate_section(data, secidx, size)
             changed = True
         for secidx, align in realign.get(path, ()):
-            if coffgen.section_alignment(data, secidx) > align:
+            if coffgen.section_alignment(data, secidx) != align:
                 data = coffgen.set_alignment(data, secidx, align)
             # LINK sorts a grouped .text$x after every plain .text; /ORDER places it once it is plain.
             data = coffgen.set_section_names(data, {secidx: ".text"})
@@ -936,8 +975,7 @@ def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents
             data_pieces.extend(libdata.placements(libdir or paths.LIBDIR, tail_layout, tail_pins, resolver,
                                                   retail, regions, data_pieces, tail_sites=tail_sites,
                                                   rejected_extents=data_reject, search_guids="guid" in data_search))
-        from winasm_order import record_table_layout
-        record_table_layout(data_pieces, objdir, index, manifest, retail.fill)
+        winasm_order.record_table_layout(data_pieces, objdir, index, manifest, retail.fill)
         hybrid_module.record_debug_layout(data_pieces, retail)
         data_pieces.sort(key=lambda p: p["va"])
         for piece in data_pieces:   # data targets of a piece are absolute, like the references of matched code

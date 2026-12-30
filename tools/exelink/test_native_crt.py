@@ -310,6 +310,11 @@ class NativeCrtTests(unittest.TestCase):
             return b"\xcc" * size
 
         self.assertEqual(runtime_alignments(rows, read_fill), {0x1030: 16})
+        self.assertEqual(runtime_alignments(rows, read_fill, strict=False), {0x1030: 16})
+        self.assertEqual(runtime_alignments(rows, lambda _, size: b"\x90" * size, strict=False), {})
+        self.assertEqual(runtime_alignments(rows[-1:], read_fill, strict=False), {})
+        with self.assertRaisesRegex(ValueError, "missing _abort"):
+            runtime_alignments(rows[-1:], read_fill)
         with self.assertRaisesRegex(ValueError, "unexpected alignment"):
             runtime_alignments(rows, lambda _, size: b"\x90" * size)
 

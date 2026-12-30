@@ -120,7 +120,7 @@ def record_debug_layout(pieces, retail):
     data = retail_cd.debug_descriptors()
     end = address + len(data)
     if (size != retail_cd.DEBUG_ENTRY.size or iat != start or not width
-            or address != (iat + width + 15) & ~15
+            or address != ((iat + width + 15) & ~15)
             or end > min(imports, start + min(virtual, raw))
             or retail.fill(address, len(data)) != data):
         return
@@ -375,6 +375,31 @@ def function_matches(parsed, symbol, address, length, retail):
             lo = offset - start
             ours[lo:lo + 4] = want[lo:lo + 4] = bytes(len(want[lo:lo + 4]))
     return ours == want
+
+
+def compiled_nop_padding(parsed, symbol, length, slot):
+    """Return only unlabelled NOPs at the end of a matching code COMDAT.
+
+    A reconstructed routine can have its own MASM padding or occupy the
+    start of the compiler's longer, paragraph-padded definition. Never take
+    an instruction, a relocation operand or a later entry from that body.
+    """
+    if parsed is None or not 0 < length < slot or slot != ((length + 15) & ~15):
+        return None
+    data, sections, symbols, _ = parsed
+    found = [s for s in symbols.values() if s["name"] == symbol and s["section"] in sections]
+    if len(found) != 1 or found[0]["value"] != 0:
+        return None
+    index = found[0]["section"]
+    sec = sections[index]
+    required = coffgen.SCN_CNT_CODE | coffgen.SCN_LNK_COMDAT
+    flags, = struct.unpack_from("<I", data, 20 + 40 * (index - 1) + 36)
+    if (flags & required != required or sec["uninitialized"] or sec["raw_size"] != slot
+            or any(offset + 4 > length for offset, _, _ in sec["relocs"])
+            or any(s["section"] == index and s["value"] >= length for s in symbols.values())):
+        return None
+    tail = data[sec["raw_ptr"] + length:sec["raw_ptr"] + slot]
+    return tail if tail == b"\x90" * (slot - length) else None
 
 
 def pad_trim(parsed, symbol, address, length, retail):

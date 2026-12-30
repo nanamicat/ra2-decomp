@@ -174,6 +174,17 @@ class SlotTests(unittest.TestCase):
     def test_a_body_longer_than_the_object_is_false(self):
         self.assertFalse(hybrid.function_matches(self.parsed(b"\xc3"), "_f", 0x401000, 4, self.retail_with(b"\xc3")))
 
+    def test_compiled_padding_requires_an_exact_unlabelled_nop_tail(self):
+        code = b"\xc3" * 9 + b"\x90" * 7
+        parsed = self.parsed(code)
+        self.assertEqual(hybrid.compiled_nop_padding(parsed, "_f", 9, 16), code[9:])
+        for other in [None, self.parsed(code[:-1]), self.parsed(code[:-1] + b"\xcc"),
+                      self.parsed(code, extra=[sym("_g", 9, 1, 2)]),
+                      self.parsed(code, [(6, 1, pindata.DIR32)], [sym("_t", 0, 0, 2)])]:
+            self.assertIsNone(hybrid.compiled_nop_padding(other, "_f", 9, 16))
+        self.assertIsNone(hybrid.compiled_nop_padding(parsed, "_g", 9, 16))
+        self.assertIsNone(hybrid.compiled_nop_padding(self.parsed(code + b"\x90" * 16), "_f", 9, 32))
+
     def test_padding_is_cut_only_when_retail_has_other_bytes_after_the_function(self):
         code = b"\xc3" + b"\x90" * 15
         parsed = self.parsed(code)
@@ -313,6 +324,58 @@ class TailPinTests(unittest.TestCase):
 class HybridPlanTests(unittest.TestCase):
     """stubgen.plan with a retail stand-in: stubs and fillers carry its bytes, a matched body that
     differs gives its slot back, and the output has no anchor table."""
+
+    def plan_gap(self, first, second, gap, *, compiled=b"", host=False):
+        import json
+        import stubgen
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        self.out = root / "out"
+        retail = FakeRetail()
+        retail.patch(0x401000, b"\xc3" * 5 + gap + b"\xcc" * 16)
+        inputs = [(first, "_a", b"\xc3" * 5 + compiled), (second, "_b", b"\xcc" * 16)]
+        if host:
+            inputs.append(("src/a.cpp", "_a", b"\xc2" * 5 + b"\x90" * 11))
+        objects = []
+        for source, symbol, code in inputs:
+            obj = Path(source).with_suffix(".obj")
+            path = root / "obj" / obj
+            path.parent.mkdir(parents=True, exist_ok=True)
+            writer = coffgen.ObjectWriter()
+            writer.add_code_comdat([symbol], len(code), 4, fill=code)
+            path.write_bytes(writer.build())
+            objects.append({"object": obj.as_posix(), "source": source})
+        (root / "obj/objects.json").write_text(json.dumps({"success": True, "objects": objects}))
+        manifest = [{"tu": first, "addr": "0x401000", "sym": "_a", "len": "0x5", "status": "matched"},
+                    {"tu": second, "addr": "0x401010", "sym": "_b", "len": "0x10", "status": "matched"}]
+        extents = [["0x401000", "0x5", "0xB", "mixed", "engine", []],
+                   ["0x401010", "0x10", "0x0", "none", "engine", []]]
+        return stubgen.plan(root / "obj", set(), self.out, manifest=manifest, extents=extents,
+                            symbol_bindings={}, retail=retail)
+
+    def test_paragraph_alignment_needs_adjacent_archive_objects_and_only_int3(self):
+        result = self.plan_gap("src/a.asm", "src/b.asm", b"\xcc" * 11)
+        self.assertEqual(result["fillers_placed"], 0)
+        self.assertIn([0x401005, 11, "linker", "LINK alignment before _b"], result["text_pieces"])
+        self.assertEqual(coffgen.section_alignment((self.out / "objects/src/b.obj").read_bytes(), 1), 16)
+        self.assertEqual(coffgen.section_alignment((self.out.parent / "obj/src/b.obj").read_bytes(), 1), 4)
+        for second, gap in [("src/b.cpp", b"\xcc" * 11), ("src/b.asm", b"\x90" * 11)]:
+            result = self.plan_gap("src/a.asm", second, gap)
+            self.assertEqual(result["fillers_placed"], 1)
+            self.assertEqual(self.section_bytes("?gap_00401000@@YAXXZ"), gap)
+
+    def test_reconstructed_padding_needs_the_same_bytes_in_a_project_definition(self):
+        nops = b"\x90" * 11
+        for compiled, host, origin in [(nops, False, "src/ra2asm/a.obj"), (b"", True, "src/a.obj")]:
+            result = self.plan_gap("src/ra2asm/a.asm", "src/b.cpp", nops, compiled=compiled, host=host)
+            self.assertIn([0x401005, 11, "project", "NOP padding from " + origin], result["text_pieces"])
+            self.assertEqual(self.section_bytes("?gap_00401000@@YAXXZ"), nops)
+            self.assertEqual(result["fillers_placed"], 0)
+        for gap, compiled in [(nops, b""), (b"\xc3" + nops[1:], nops)]:
+            result = self.plan_gap("src/ra2asm/a.asm", "src/b.cpp", gap, compiled=compiled)
+            self.assertEqual(result["fillers_placed"], 1)
+            self.assertEqual(self.section_bytes("?gap_00401000@@YAXXZ"), gap)
 
     def plan(self, retail):
         import json

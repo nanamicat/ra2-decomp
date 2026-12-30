@@ -52,6 +52,12 @@ def split_voxel_tail(raw):
     return split_assembly(raw, {n for n in runs if n >= starts[MMX_RESUME]})
 
 
+def paragraph_gap(end, address, alignment):
+    """The next paragraph is further away than MASM's own alignment requires."""
+    return (address == ((end + 15) & ~15)
+            and ((end + alignment - 1) & -alignment) < address)
+
+
 def plain_code_alignments(objects, objdir, catalogue, read_retail):
     """Find paragraph gaps between consecutive archived .text contributions."""
     sources = {objdir / Path(row["source"]).with_suffix(".obj"): row["source"]
@@ -79,8 +85,7 @@ def plain_code_alignments(objects, objdir, catalogue, read_retail):
             name, = names
             address = catalogue[name]["address"]
             alignment = section_alignment(raw, section.number)
-            if (end is not None and address == ((end + 15) & ~15)
-                    and ((end + alignment - 1) & -alignment) < address):
+            if end is not None and paragraph_gap(end, address, alignment):
                 if read_retail(end, address - end) != b"\xcc" * (address - end):
                     raise ValueError(f"unexpected code padding before {name}")
                 yield name, 16

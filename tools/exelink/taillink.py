@@ -119,12 +119,16 @@ def order_entries(entries, start):
     return order, fillers, names_at, skipped, cursor
 
 
-def plan_tail(layout, libdir, start, out, project=()):
+def plan_tail(layout, libdir, start, out, project=(), *, read_retail=None):
     """Write the library member copies to `out` and return the ordering plan.
 
     start: first address after the ordered engine block. project: [(addr, len, key)] of matched
     project sections that retail keeps among the library's, ordered with them."""
     out.mkdir(parents=True, exist_ok=True)
+    alignments = {}
+    if read_retail is not None:
+        from native_crt import runtime_alignments
+        alignments = runtime_alignments(layout["sections"], read_retail, strict=False)
     members = {}
     for sec in layout["sections"]:
         members.setdefault((sec["library"], sec["member_index"]), []).append(sec)
@@ -139,6 +143,10 @@ def plan_tail(layout, libdir, start, out, project=()):
             problems.append({"member": secs[0]["member"], "why": f"archive member {mi} of {lib} is {name}"})
             continue
         obj, k = prepare_member(obj, [(s["section"], s["addr"][2:].upper()) for s in secs])
+        for s in secs:
+            align = alignments.get(hx(s["addr"]))
+            if align and coffgen.section_alignment(obj, s["section"]) < align:
+                obj = coffgen.set_alignment(obj, s["section"], align)
         keys.update({(lib, mi, section): key for section, key in k.items()})
         path = out / f"{lib.split('.')[0].lower()}_{mi:04d}.obj"
         path.write_bytes(obj)
