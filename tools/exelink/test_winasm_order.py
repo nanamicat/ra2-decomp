@@ -11,6 +11,8 @@ from coffgen import CLASS_EXTERNAL, ObjectWriter, REL_DIR32, SCN_LNK_COMDAT, sec
 from comdatize import comdatize
 from implib import DATA_RW4, _coff, _Names, _sym
 from test_comdatize import grouped_object
+import datasource
+import link
 import winasm_order
 from winasm_order import align_code, split_voxel_tail
 
@@ -31,6 +33,39 @@ def archive(*, reverse=False, cross_reference=False):
 
 
 class WinasmOrderTests(unittest.TestCase):
+    def test_line_buffer_spacing_does_not_enlarge_or_invent_symbols(self):
+        base = winasm_order.BUFFER_START
+        rows = [{"source": f"src/{n}.asm", "object": f"src/{n}.obj"}
+                for n in ("olsosdec", "smartdeform_", "soscodec", "winasm", "vqa_sos")]
+        pieces = [{"va": base + off, "size": 2560, "names": [name], "object": "winasm.obj",
+                   "data": bytes(2560), "kind": "global", "relocs": [],
+                   "input_part": (1, ".data", i * 2560, 7680, 16)}
+                  for i, (off, name) in enumerate(((0, "TopLine"), (2560, "BottomLine"), (5124, "LineBuffer")))]
+
+        def assemble(_previous, source, _following, staged, _read, _rows):
+            raw = _coff([(".data", DATA_RW4, bytes(7684), [])], [])
+            staged[source] = set_alignment(raw, 1, 16)
+            return True
+
+        def record(parts):
+            with patch.object(winasm_order, "stage_line_storage", side_effect=assemble), \
+                    patch.object(winasm_order, "align_deformation_state"):
+                winasm_order.record_table_layout(parts, Path("."), {"objects": rows}, [], None)
+
+        for parts in (pieces[1:], pieces[:2], [*pieces[:2], dict(pieces[2], va=base + 5120)],
+                      [*pieces, {"va": base + 5120, "size": 4}]):
+            original = [p.copy() for p in parts]
+            record(parts)
+            self.assertEqual(parts, original)
+        record(pieces)
+        pieces.sort(key=lambda p: p["va"])
+        self.assertEqual(datasource.section_boundaries(pieces), ({base: (".data", 16)}, {base + 7684: ".data"}))
+        placement = []
+        retail = type("Data", (), {"by_name": {".data": (base,)}})
+        symbols = link.add_data_pieces(placement, pieces, retail)
+        self.assertEqual([s[2] for s in symbols], [2560] * 3)
+        self.assertEqual(placement[2], [".data", base + 5120, 4, "layout", "spacing before LineBuffer"])
+
     def test_split_preserves_mmx_code_and_external_relocations(self):
         raw = archive()
         original = CoffObject(raw)

@@ -936,6 +936,8 @@ def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents
             data_pieces.extend(libdata.placements(libdir or paths.LIBDIR, tail_layout, tail_pins, resolver,
                                                   retail, regions, data_pieces, tail_sites=tail_sites,
                                                   rejected_extents=data_reject, search_guids="guid" in data_search))
+        from winasm_order import record_table_layout
+        record_table_layout(data_pieces, objdir, index, manifest, retail.fill)
         data_pieces.sort(key=lambda p: p["va"])
         for piece in data_pieces:   # data targets of a piece are absolute, like the references of matched code
             for _, tname, _ in piece["relocs"]:
@@ -945,7 +947,8 @@ def plan(objdir, library_names, out, extra_unresolved=(), manifest=None, extents
                     writer.add_absolute(tname, va)
         dropped = [p for p in data_pieces if (p["va"], p["size"]) in data_reject]
         data_pieces = [p for p in data_pieces if (p["va"], p["size"]) not in data_reject]
-        data_rejected += [{"name": p["names"][0], "kind": p["kind"], "section": "", "size": p["size"], "va": p["va"],
+        data_rejected += [{"name": p.get("description") or p["names"][0], "kind": p["kind"],
+                           "section": "", "size": p["size"], "va": p["va"],
                            "object": p["object"], "why": "differs from retail in the linked image"} for p in dropped]
         data_report = datasource.summarise(data_pieces, data_rejected)
         data_report["initialiser_table"] = {"retail_entries": sum(len(v) for v in init_slots.values()),

@@ -116,17 +116,23 @@ def origin_counts(sections, pieces):
 
     sections: [(name, VA, virtual size, file bytes)]; pieces: [[section, VA, size, origin, name]] for every
     byte that does not come from the pinned image (origin "project": compiled project objects, "library":
-    toolchain library members, "linker": native section alignment). Every other byte of the section is retail fill. Counts are bytes of the
+    toolchain library members, "linker": native section alignment, "layout": verified assembly spacing).
+    Unclaimed file bytes are retail fill. The PE loader zeroes the rest of the
+    unclaimed virtual tail. Counts are bytes of the
     virtual size, so an uninitialised symbol past the file-backed part counts too."""
     out = {}
     for name, va, vsize, data in sections:
         counts = {"project": 0, "library": 0}
+        zero_fill = vsize - len(data)
         for pname, pva, size, origin, _ in pieces:
             if pname != name:
                 continue
             lo, hi = max(pva, va), min(pva + size, va + vsize)
             if hi > lo:
                 counts[origin] = counts.get(origin, 0) + hi - lo
+                zero_fill -= max(0, hi - max(lo, va + len(data)))
+        if zero_fill:
+            counts["zero_fill"] = zero_fill
         out[name] = {"vsize": vsize, "file": len(data), **counts, "retail": vsize - sum(counts.values())}
     return out
 
@@ -145,6 +151,10 @@ def print_origins(counts):
                 totals[k] = totals.get(k, 0) + v
         size = c['vsize'] or 1
         padding = f"linker {c['linker']:7} ({100 * c['linker'] / size:5.2f}%)  " if c.get("linker") else ""
+        if c.get("layout"):
+            padding += f"layout {c['layout']:7}  "
+        if c.get("zero_fill"):
+            padding += f"zero fill {c['zero_fill']:7}  "
         print(f"{name:7} {c['vsize']:9} project {c['project']:9} ({100 * c['project'] / size:5.2f}%)  "
               f"library {c['library']:8} ({100 * c['library'] / size:5.2f}%)  {padding}"
               f"retail fill {c['retail']:9} ({100 * c['retail'] / size:5.2f}%)")

@@ -79,15 +79,16 @@ class SectionComparison(unittest.TestCase):
 
 
 class OriginCounts(unittest.TestCase):
-    def test_pieces_count_by_origin_and_the_rest_is_retail(self):
+    def test_pieces_count_by_origin_and_unclaimed_file_and_virtual_bytes_are_distinct(self):
         sections = [(".text", 0x1000, 0x100, bytes(0x100)), (".data", 0x2000, 0x80, bytes(0x40))]
         pieces = [[".text", 0x1000, 0x20, "project", "a"], [".text", 0x1040, 0x10, "library", "b"],
                   [".data", 0x2030, 0x20, "project", "c"]]
         c = compare_image.origin_counts(sections, pieces)
         self.assertEqual(c[".text"], {"vsize": 0x100, "file": 0x100, "project": 0x20, "library": 0x10, "retail": 0xD0})
-        # an uninitialised tail counts in the virtual size
+        # The definition straddles the file boundary, 16 bytes on each side.
         self.assertEqual(c[".data"]["project"], 0x20)
-        self.assertEqual(c[".data"]["retail"], 0x60)
+        self.assertEqual(c[".data"]["retail"], 0x30)
+        self.assertEqual(c[".data"]["zero_fill"], 0x30)
 
     def test_a_piece_outside_the_section_is_clipped(self):
         c = compare_image.origin_counts([(".text", 0x1000, 0x10, bytes(0x10))], [[".text", 0x1008, 0x100, "project", "a"]])

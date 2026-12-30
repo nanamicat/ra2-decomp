@@ -407,6 +407,27 @@ class CandidateTests(Fixture):
         acc, rej = self.run_candidates(obj, {"_bucket": va})
         self.assertEqual([(c["kind"], c["va"], c["size"], c["data"]) for c in acc], [("bss", va, 16, None)])
 
+    def test_link_can_align_a_bss_input_spanning_the_last_raw_page(self):
+        start = DATA + 0x1000 - 16
+        self.retail.patch(start, bytes(16))
+        obj = build([(".bss", 0xC0400080, 4, []), (".bss", 0xC0400080, 16, [])],
+                    [("_last", 0, 1, 2, None), ("_bucket", 0, 2, 2, None)])
+        pieces, rejected = self.run_candidates(obj, {"_last": start, "_bucket": start + 8})
+        self.assertEqual(rejected, [])
+        padding = []
+        raw, layout = hybrid.data_object(self.retail, pieces, linker_padding=padding)
+        self.assertIn((".data", DATA, 0xFF4), layout)
+        self.assertIn((".bss", start + 8, 0x1108), layout)
+        self.assertIn([".data", start + 4, 4, "linker", "alignment before BSS"], padding)
+        self.assertEqual(coffgen.section_alignment(raw, layout.index((".bss", start + 8, 0x1108)) + 2), 8)
+
+        left, right = pieces
+        for incomplete in ([right], [left, dict(right, trimmed=True)], [left, dict(right, size=8)],
+                           [left, dict(right, bss_alignment=4)], [dict(left, input_section=".data"), right]):
+            self.assertIsNone(datasource.bss_transition(incomplete, self.retail))
+        self.retail.patch(start + 4, b"x")
+        self.assertIsNone(datasource.bss_transition(pieces, self.retail))
+
 
 class InitialiserTests(Fixture):
     def object(self, thunk):

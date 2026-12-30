@@ -193,29 +193,79 @@ def move_line_buffers(objects, source, staged, read_retail, rows):
     raw = staged[source]
     if any(s.data and s.is_code and not s.name.startswith(".text$") for s in CoffObject(raw).sections):
         return objects
-    buffers = space_tables(raw, rows, read_retail, base=BUFFER_START, sizes=(2560,) * 3,
-                           names=("TopLine", "BottomLine", "LineBuffer"), alignment=16,
-                           uses={(0, 0): 1, (2560, 0): 1, (5120, 0): 4})
-    if buffers is None:
+    if not stage_line_storage(previous, source, following, staged, read_retail, rows):
         return objects
-
-    if codec_storage(object_bytes(previous, staged), read_retail, SOS_TABLE_START, 9060) is None:
-        return objects
-    audio = object_bytes(following, staged)
-    successor = codec_storage(audio, read_retail, VQA_TABLE_START, 9056)
-    codec_end = SOS_TABLE_START + 9060
-    if successor is None or read_retail(codec_end, VQA_TABLE_START - codec_end) != bytes(VQA_TABLE_START - codec_end):
-        return objects
-
     # LINK orders WinASM's code by section suffix. Move its writable data
     # with the object so all three labels and all six references stay local.
-    staged[source] = buffers
-    staged[following] = set_alignment(audio, successor.number, 16)
     align_deformation_state(objects, previous, staged, read_retail)
     result = list(objects)
     result.remove(source)
     result.insert(position, source)
     return result
+
+
+def stage_line_storage(previous, source, following, staged, read_retail, rows):
+    """Check both adjacent codec tables and all six uses of the line buffers."""
+    raw = object_bytes(source, staged)
+    buffers = space_tables(raw, rows, read_retail, base=BUFFER_START, sizes=(2560,) * 3,
+                           names=("TopLine", "BottomLine", "LineBuffer"), alignment=16,
+                           uses={(0, 0): 1, (2560, 0): 1, (5120, 0): 4})
+    if buffers is None:
+        return False
+
+    if codec_storage(object_bytes(previous, staged), read_retail, SOS_TABLE_START, 9060) is None:
+        return False
+    audio = object_bytes(following, staged)
+    successor = codec_storage(audio, read_retail, VQA_TABLE_START, 9056)
+    codec_end = SOS_TABLE_START + 9060
+    if successor is None or read_retail(codec_end, VQA_TABLE_START - codec_end) != bytes(VQA_TABLE_START - codec_end):
+        return False
+
+    staged[source] = buffers
+    staged[following] = set_alignment(audio, successor.number, 16)
+    return True
+
+
+def record_table_layout(pieces, objdir, index, manifest, read_retail):
+    """Share native assembly spacing with both data maps, without editing cached objects."""
+    sources = {entry.get("source"): objdir / entry["object"] for entry in index["objects"]}
+    required = ("olsosdec", "smartdeform_", "soscodec", "winasm", "vqa_sos")
+    paths = [sources.get(f"src/{name}.asm") for name in required]
+    if None in paths:
+        return
+    general, deform, codec, source, audio = paths
+    rows = [{"symbol": r["sym"], "size": int(r["len"], 16), "address": int(r["addr"], 16)}
+            for r in manifest if r["tu"] == "src/winasm.asm"]
+    staged = {}
+    if not stage_line_storage(codec, source, audio, staged, read_retail, rows):
+        return
+    align_deformation_state([general, deform, codec], codec, staged, read_retail)
+    # Keep the zero word separate. It has no label in the archived source and
+    # is neither part of BottomLine nor an alignment requested from LINK.
+    word = BUFFER_START + 5120
+    buffers = sorted((p for p in pieces if p["va"] < word + 4 + 2560 and p["va"] + p["size"] > BUFFER_START),
+                     key=lambda p: p["va"])
+    expected = [("TopLine", 0), ("BottomLine", 2560), ("LineBuffer", 5124)]
+    if len(buffers) != 3:
+        return
+    for p, (label, offset) in zip(buffers, expected):
+        if (p["va"] != BUFFER_START + offset or p["names"] != [label] or p["object"] != source.name
+                or p["size"] != 2560 or p["data"] != bytes(2560) or p["relocs"] or "input_part" not in p):
+            return
+    pieces.append({"object": source.name, "names": [], "description": "spacing before LineBuffer",
+                   "origin": "layout", "kind": "spacing", "va": word, "size": 4, "region": "file",
+                   "relocs": [], "data": bytes(4)})
+    for path, base in ((deform, DEFORMATION_STATE_START), (source, BUFFER_START), (audio, VQA_TABLE_START)):
+        if path not in staged:
+            continue
+        raw = staged[path]
+        section, = [s for s in CoffObject(raw).sections if s.name == ".data" and s.data]
+        for p in pieces:
+            offset = p["va"] - base
+            if (p["object"] == path.name and 0 <= offset < len(section.data)
+                    and p["data"] == section.data[offset:offset + p["size"]]):
+                p["input_part"] = (section.number, section.name, offset, len(section.data),
+                                   section_alignment(raw, section.number))
 
 
 def stage(objects, objdir, out, rows):

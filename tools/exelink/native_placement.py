@@ -23,6 +23,7 @@ import pindata
 import rttimap
 import stubgen
 import taillink
+import winasm_order
 from verify_vtable import parse_coff
 
 
@@ -116,11 +117,15 @@ def derive(objdir):
     resolver = datasource.Resolver(pins["global"], pins["calls"], addresses, rtti)
     pieces.extend(libdata.placements(paths.LIBDIR, layout, {}, resolver, retail, regions, pieces,
                                      search_guids=True, tail_image=(pe, sections)))
+    winasm_order.record_table_layout(pieces, objdir, index, rows, retail.fill)
     pieces.sort(key=lambda piece: piece["va"])
     placement = code_anchors(rows)
     symbols = link.add_data_pieces(placement, pieces, retail)
     padding = [[section, va - size, size, align] for va, (section, size, align)
                in datasource.input_padding(pieces, retail).items()]
+    if tail := datasource.bss_transition(pieces, retail):
+        end, va, align = tail
+        padding.append([".data", end, va - end, align])
     thunks = [[t["name"], int(t["addr"], 16)] for t in layout["thunks"] if t["name"]]
     return {"pieces": placement, "symbols": symbols, "thunk_names": thunks, "input_padding": padding}
 

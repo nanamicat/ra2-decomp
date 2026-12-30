@@ -228,10 +228,18 @@ def data_object(retail, pieces=(), library_imports=False, rsrc=True, debug_direc
         raise VerifyError("the import address table is not at the start of .rdata")
     d_start, d_vsize, _, d_rawsize = retail.by_name[".data"]
     s_start, s_vsize, _, _ = retail.by_name[".rsrc"]
+    pieces = sorted(pieces, key=lambda p: p["va"])
+    bss_va, bss_flags = d_start + d_rawsize, BSS_FLAGS
+    if tail := datasource.bss_transition(pieces, retail):
+        end, bss_va, align = tail
+        d_rawsize = end - d_start
+        bss_flags |= coffgen.ALIGN[align]
+        if linker_padding is not None:
+            linker_padding.append([".data", end, bss_va - end, "linker", "alignment before BSS"])
     regions.append((".data", d_start, d_rawsize))
     if rsrc:
         regions.append((".rsrc$01", s_start, s_vsize))
-    pieces = sorted((p for p in pieces if p["data"] is not None), key=lambda p: p["va"])
+    pieces = [p for p in pieces if p["data"] is not None]
     sections, layout, definitions = [], [], {}
     import_targets = import_targets or {}
     for name, va, size in regions:
@@ -257,9 +265,10 @@ def data_object(retail, pieces=(), library_imports=False, rsrc=True, debug_direc
         else:
             sections.extend(parts)
         layout.append((name, va, size))
-        if name == ".data" and d_vsize > d_rawsize:
-            sections.append((".bss", BSS_FLAGS, None, d_vsize - d_rawsize))
-            layout.append((".bss", d_start + d_rawsize, d_vsize - d_rawsize))
+        if name == ".data" and d_start + d_vsize > bss_va:
+            bss_size = d_start + d_vsize - bss_va
+            sections.append((".bss", bss_flags, None, bss_size))
+            layout.append((".bss", bss_va, bss_size))
     stray = [p for p in pieces if not any(va <= p["va"] and p["va"] + p["size"] <= va + size for _, va, size in regions)]
     if stray:
         raise VerifyError(f"a source piece lies outside the data regions: 0x{stray[0]['va']:X}")
