@@ -194,6 +194,29 @@ def _prune(accepted):
         dropped += drop
 
 
+def _verified_prefix(sec, data, symbols, address_of, retail, regions):
+    """MASM can omit an unreferenced label at the start of an initialized section.
+
+    Two distinct symbol offsets must establish the same base. Check the entire
+    relocation-free section there before extending the first piece backwards.
+    """
+    size = sec["raw_size"]
+    if sec["uninitialized"] or sec["name"] not in (".data", ".rdata"):
+        return False
+    offsets, bases = set(), set()
+    for offset, index, symbol in symbols:
+        va = address_of(index, symbol)
+        if va is None or offset >= size:
+            return False
+        offsets.add(offset)
+        bases.add(va - offset)
+    if len(offsets) < 2 or len(bases) != 1:
+        return False
+    base, = bases
+    return (regions.locate(base, size) == "file"
+            and data[sec["raw_ptr"]:sec["raw_ptr"] + size] == retail.fill(base, size))
+
+
 def _scan(path, parsed, final, address_of, resolver, retail, regions, search, inferred, conflicts):
     """One pass of candidates(): inferred {symbol index: VA} are addresses taken from referring fields;
     conflicts are definitions whose referring fields disagree."""
@@ -261,6 +284,10 @@ def _scan(path, parsed, final, address_of, resolver, retail, regions, search, in
                     continue   # an alias of the previous symbol: same extent
                 end = next((v for v, _, _ in lst[n + 1:] if v > value), sec["raw_size"])
                 groups.append((value, end, [t for t in lst if t[0] == value]))
+            if (lst[0][0] and not section_relocs(final, secno)
+                    and _verified_prefix(sec, data, lst, address_of, retail, regions)):
+                _, end, first = groups[0]
+                groups[0] = (0, end, first)
         for start, end, members in groups:
             size = end - start
             name = members[0][2]["name"]

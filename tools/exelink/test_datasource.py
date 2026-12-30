@@ -72,6 +72,38 @@ class Fixture(unittest.TestCase):
 
 
 class CandidateTests(Fixture):
+    def test_unlabelled_prefix_preserves_the_first_table_address(self):
+        # soscodec.asm starts with InitFlags. MASM's first COFF label is four bytes later.
+        va = DATA + 0x100
+        self.retail.patch(va, bytes(4))
+        data = self.retail.fill(va, 16)
+        symbols = [("table", 4, 1, 3, None), ("alias", 4, 1, 3, None), ("index", 12, 1, 3, None)]
+        obj = build([(".data", 0xC0300040, data, [])], symbols)
+        pieces, rejected = self.run_candidates(obj, {"table": va + 4, "alias": va + 4, "index": va + 12})
+        self.assertEqual(rejected, [])
+        self.assertEqual([(p["va"], p["size"], p["offsets"]) for p in pieces],
+                         [(va, 12, [4, 4]), (va + 12, 4, [0])])
+        self.assertEqual(b"".join(p["data"] for p in pieces), data)
+
+    def test_unlabelled_prefix_needs_consistent_anchors_and_all_the_bytes(self):
+        va = DATA + 0x100
+        data = self.retail.fill(va, 16)
+        symbols = [("table", 4, 1, 3, None), ("index", 12, 1, 3, None)]
+        addresses = {"table": va + 4, "index": va + 12}
+        for case, body, relocs, labels, bindings in [
+            ("different prefix", b"fail" + data[4:], [], symbols, addresses),
+            ("different suffix", data[:12] + b"fail", [], symbols, addresses),
+            ("one anchor", data, [], symbols, {"table": va + 4}),
+            ("different bases", data, [], symbols, dict(addresses, index=va + 16)),
+            ("aliases", data, [], symbols[:1] + [("index", 4, 1, 3, None)], dict(addresses, index=va + 4)),
+            ("relocation", data, [(0, 0, 6)], symbols, addresses),
+        ]:
+            with self.subTest(case=case):
+                obj = build([(".data", 0xC0300040, body, relocs)], labels)
+                pieces, _ = self.run_candidates(obj, bindings)
+                self.assertEqual(pieces[0]["va"], va + 4)
+                self.assertEqual(pieces[0]["offsets"][0], 0)
+
     def test_only_complete_input_sections_supply_alignment(self):
         start = RDATA + 0x140
         data = self.retail.fill(start, 8)
