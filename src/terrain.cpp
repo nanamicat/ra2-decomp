@@ -124,8 +124,6 @@ ResultType TerrainClass::Take_Damage(int & damage, int distance, WarheadTypeClas
 }
 
 
-extern int const DAT_007F51F8 = 100;
-
 // FUNCTION: GAMEMD 0x0071BB90
 TerrainClass::TerrainClass(TerrainTypeClass const * type, Cell const & cell) :
 	BASECLASS(),
@@ -387,6 +385,9 @@ void TerrainClass::Fire_Out(void)
 	}
 }
 
+
+// Tiberian Sun retained this interval in AI. The fire spread check is gone in YR.
+extern int const TerrainFireSpreadInterval = 100;
 
 // FUNCTION: GAMEMD 0x0071C730
 void TerrainClass::AI(void)

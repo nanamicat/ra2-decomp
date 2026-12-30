@@ -3679,7 +3679,7 @@ address,name,symbol,evidence
 0x00B0EC90,COORD_NONE,src/temporal.cpp::_COORD_NONE,Matched initializer _$E35 in src/temporal.cpp initializes it; 3 references in 1 matched function agree
 0x00B0ECB8,CELL_CENTER_COORD,src/temporal.cpp::_CELL_CENTER_COORD,Matched initializer _$E38 in src/temporal.cpp initializes it; 3 references in 1 matched function agree
 0x007F51E8,ONE_RAD,src/terrain.cpp::_ONE_RAD,Its 8 initial bytes in src/terrain.cpp equal the exe's here; 3 references in 3 matched functions agree
-0x007F51F8,DAT_007F51F8,?DAT_007F51F8@@3HB,VC6 emits 100 at +0x18 in terrain.obj .rdata. The relocated 28-byte section matches retail uniquely at 0x007F51E0.
+0x007F51F8,TerrainFireSpreadInterval,?TerrainFireSpreadInterval@@3HB,Inferred from TibSun TerrainClass::AI::_interval. With /Z7 the two local constants _damage and _interval give 100 at terrain.obj .rdata +0x14 and +0x18. The relocated 28-byte section matches uniquely. YR no longer checks fire spread here.
 0x00B0ED10,COORD_NONE,src/terrain.cpp::_COORD_NONE,Matched initializer _$E93 in src/terrain.cpp initializes it; 3 references in 1 matched function agree
 0x00B0ED38,CELL_CENTER_COORD,src/terrain.cpp::_CELL_CENTER_COORD,Matched initializer _$E96 in src/terrain.cpp initializes it; 3 references in 1 matched function agree
 0x007F5420,ONE_RAD,src/terrtype.cpp::_ONE_RAD,Its 8 initial bytes in src/terrtype.cpp equal the exe's here; src/terrtype.cpp .rdata places all 2 referenced symbols at one offset from the exe's; 3 references in 3 matched functions agree
@@ -9185,3 +9185,4 @@ address,name,symbol,evidence
 0x00ABF9F8,ReservedB,?ReservedB@@3HA,The RA2 twin in meastes' mpscore.cpp clears ReservedB at 0x00A71688 immediately after ReservedA. The only store here is at 0x005C9716 in MPScoreScreen's constructor.
 0x00B0FB4C,YellowColor1,?YellowColor1@@3VRGBClass@@A,"The RA2 twin in meastes' txtlabel2.cpp starts the button colour sequence with YellowColor1 at 0x00AC1124. The initializer at 0x0072A8A0 constructs the same RGB(255,255,0) before the red and teal colours."
 0x005BCC20,DebugPage::~DebugPage,??1DebugPage@@QAE@XZ,Inferred from MonoClass::~MonoClass at 0x0059E220 in meastes' RA2 mono.cpp. Both builds have the empty destructor 0x90 bytes after the page constructor and 0x10 bytes before the index getter. Mono_Window_Shutdown deletes each page.
+0x00B76900,g_AccountExtra,?g_AccountExtra@@3VWstring@@A,The ninth account string in meastes' RA2 wonline.cpp follows the parent email and precedes the player profile. Only the matching initializer at 0x0077D0F0 and destructor at 0x0077D110 refer to it.
