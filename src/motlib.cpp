@@ -225,7 +225,7 @@ void Mono_Window_Create(void)
 	rect.left = 0;
 	rect.top = 0;
 	rect.right = MonoFontMetrics.tmMaxCharWidth * 79 + 20;
-	rect.bottom = (MonoFontMetrics.tmHeight + MonoFontMetrics.tmExternalLeading) * 25 + 20;
+	rect.bottom = (MonoFontMetrics.tmExternalLeading + MonoFontMetrics.tmHeight) * 25 + 20;
 	AdjustWindowRect(&rect, WS_CAPTION, FALSE);
 	RECT parent;
 	GetWindowRect(MonoParent, &parent);
@@ -443,7 +443,7 @@ DebugPage::DebugPage(int index) :
 }
 
 // FUNCTION: GAMEMD 0x005BCC20
-void FUN_005BCC20(void)
+DebugPage::~DebugPage(void)
 {
 }
 

@@ -8945,7 +8945,7 @@ address,name,result,size,source,symbol
 0x005BC6E0,Debug_Window_Proc,MATCH,1148,src/motlib.cpp,?Debug_Window_Proc@@YGHPAUHWND__@@IIJ@Z
 0x005BCB60,DebugPoint::Cell_Origin,MATCH,48,src/motlib.cpp,?Cell_Origin@DebugPoint@@QAEPAU1@HH@Z
 0x005BCB90,DebugPage::DebugPage,MATCH,132,src/motlib.cpp,??0DebugPage@@QAE@H@Z
-0x005BCC20,FUN_005BCC20,MATCH,1,src/motlib.cpp,?FUN_005BCC20@@YIXXZ
+0x005BCC20,DebugPage::~DebugPage,MATCH,1,src/motlib.cpp,??1DebugPage@@QAE@XZ
 0x005BCC30,DebugPage::Get_Index,MATCH,7,src/motlib.cpp,?Get_Index@DebugPage@@QAEHXZ
 0x005BCC40,DebugPage::Set_Cursor,MATCH,23,src/motlib.cpp,?Set_Cursor@DebugPage@@QAEXHH@Z
 0x005BCC60,DebugPage::Set_Window,MATCH,43,src/motlib.cpp,?Set_Window@DebugPage@@QAEXHHHH@Z

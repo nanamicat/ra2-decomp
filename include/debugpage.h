@@ -20,6 +20,7 @@ struct DebugPage {
 	bool Dirty;
 
 	DebugPage(int index);
+	~DebugPage(void);
 	void Reset(void);
 	void Blank(void)
 	{

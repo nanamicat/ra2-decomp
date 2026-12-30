@@ -9184,3 +9184,4 @@ address,name,symbol,evidence
 0x00ABF9F4,ReservedA,?ReservedA@@3HA,The RA2 twin in meastes' mpscore.cpp clears ReservedA at 0x00A71684 and then ReservedB before resetting SortedScores. The only store here is at 0x005C970F.
 0x00ABF9F8,ReservedB,?ReservedB@@3HA,The RA2 twin in meastes' mpscore.cpp clears ReservedB at 0x00A71688 immediately after ReservedA. The only store here is at 0x005C9716 in MPScoreScreen's constructor.
 0x00B0FB4C,YellowColor1,?YellowColor1@@3VRGBClass@@A,"The RA2 twin in meastes' txtlabel2.cpp starts the button colour sequence with YellowColor1 at 0x00AC1124. The initializer at 0x0072A8A0 constructs the same RGB(255,255,0) before the red and teal colours."
+0x005BCC20,DebugPage::~DebugPage,??1DebugPage@@QAE@XZ,Inferred from MonoClass::~MonoClass at 0x0059E220 in meastes' RA2 mono.cpp. Both builds have the empty destructor 0x90 bytes after the page constructor and 0x10 bytes before the index getter. Mono_Window_Shutdown deletes each page.
