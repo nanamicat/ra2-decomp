@@ -494,6 +494,10 @@ def print_data_layout(data):
         zero_fill = data.get("zero_fill_without_source", {}).get(name, 0)
         if zero_fill:
             print(f"  {name} uncovered virtual zero-fill bytes: {zero_fill}")
+            if name == ".data" and "bss_storage" in data:
+                storage = data["bss_storage"]
+                detail = ", ".join(f"{k} {v}" for k, v in storage.items() if v or k == "unexplained_bytes")
+                print(f"    BSS storage: {detail}")
     for name, s in data["headers"]["sections"].items():
         print(f"  {name:<7} original {s['original'][1] if s['original'] else '-':>8}  "
               f"linked {s['linked'][1] if s['linked'] else '-':>8}")

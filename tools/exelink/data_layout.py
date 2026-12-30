@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import crt_ident  # noqa: E402
 from coff import CoffObject, STORAGE_EXTERNAL  # noqa: E402
 from datasource import scan_initialiser_slots  # noqa: E402
+from native_crt_common import common_alignment  # noqa: E402
 import order_probe  # noqa: E402
 
 STORAGE_STATIC = 3
@@ -240,7 +241,57 @@ def object_groups(objects, members):
     yield from archives.items()
 
 
-def object_symbols(objects, rows, image, *, members=(), definitions=None, contributions=(), references=None, bss_bases=None):
+class BssStorage:
+    """Uninitialised input extents, independent of the original symbol widths."""
+
+    def __init__(self):
+        self.sections = set()
+        self.commons = defaultdict(set)
+
+    def add(self, obj, bases):
+        for number, va in bases.items():
+            sec = obj.sections[number - 1]
+            if sec.flags & SCN_UNINITIALISED and sec.data:
+                code = (sec.flags >> 20) & 15
+                alignment = 1 << (code - 1) if 0 < code < 15 else 0
+                # Identical folded COMDATs have the same extent and alignment.
+                self.sections.add((va, len(sec.data), alignment, "input"))
+        for sym in obj.symbols:
+            if sym.storage == STORAGE_EXTERNAL and sym.section == 0 and sym.value:
+                self.commons[normal_name(sym.name)].add(sym.value)
+
+    def account(self, rows, start, end, gaps):
+        """Intersect virtual gaps with a complete, independently anchored BSS run."""
+        unknown = {"unexplained_bytes": sum(hi - lo for lo, hi in gaps)}
+        blocks = set(self.sections)
+        for owner, name, va in rows:
+            if owner == "<common>" and start <= va < end:
+                widths = self.commons.get(name, ())
+                if len(widths) != 1:
+                    return unknown
+                size, = widths
+                blocks.add((va, size, common_alignment(size), "common"))
+        cursor = start
+        counts = Counter()
+        pending = deque(gaps)
+        for va, size, align, kind in sorted(blocks):
+            if not align or va != cursor + (-cursor) % align or va + size > end:
+                return unknown
+            while pending and pending[0][0] < va + size:
+                lo, hi = pending[0]
+                counts[kind + "_alignment_bytes"] += max(0, min(hi, va) - max(lo, cursor))
+                counts[kind + "_bytes"] += max(0, min(hi, va + size) - max(lo, va))
+                if hi > va + size:
+                    break
+                pending.popleft()
+            cursor = va + size
+        if cursor != end or sum(counts.values()) != unknown["unexplained_bytes"]:
+            return unknown
+        return {**counts, "unexplained_bytes": 0}
+
+
+def object_symbols(objects, rows, image, *, members=(), definitions=None, contributions=(),
+                   references=None, bss_bases=None, storage=None):
     """{(object, normal name): linked VA} for the data definitions of each object whose
     section's base the map or a relocation reveals."""
     listed = defaultdict(list)
@@ -255,6 +306,8 @@ def object_symbols(objects, rows, image, *, members=(), definitions=None, contri
         shared = {name for name, count in defined.items() if count > 1}
         for obj in group:
             bases = section_bases(obj, owner, listed, image, shared)
+            if storage is not None:
+                storage.add(obj, bases)
             if references is not None and ":" not in owner:
                 references.extend(code_references(obj, bases))
             if ":" in owner and len(group) == 1:
@@ -817,9 +870,10 @@ def report(placement, retail_data, image_data, map_text, objects, linked, thunks
     definitions = []
     references = [] if linked and all(va == target for va, target in linked.items()) else None
     bss_bases = set()
+    storage = BssStorage()
     symbols = object_symbols(objects, qualified_rows, image, definitions=definitions,
                              members=library_objects(archives, qualified_rows),
-                             contributions=contributions, references=references, bss_bases=bss_bases)
+                             contributions=contributions, references=references, bss_bases=bss_bases, storage=storage)
     project = {p.name.lower() for p in objects}
     placed = [{"section": s[0], "va": s[1], "size": s[2], "name": s[3], "kind": s[4], "object": s[5],
                "project": owner_name(s[5]) in project} for s in placement["symbols"]]
@@ -853,6 +907,15 @@ def report(placement, retail_data, image_data, map_text, objects, linked, thunks
     pieces = placement.get("pieces", ())
     uncovered = unknown_bytes(pieces, retail)
     files = file_backed_gaps(pieces, retail, image, input_padding=placement.get("input_padding", ()))
+    zero_fill = {name: size - files[name]["bytes"] for name, size in uncovered.items()}
+    storage_counts = {"unexplained_bytes": zero_fill.get(".data", 0)}
+    original, actual = retail.section(".data"), image.section(".data")
+    if (storage_counts["unexplained_bytes"] and actual and original[1:3] == actual[1:3]
+            and original[4] == actual[4] and retail_bss == linked_bss and retail_bss
+            and all(va == target for va, target, _ in groups[".bss"])):
+        file_end = original[1] + original[4]
+        gaps = [(max(lo, file_end), hi) for lo, hi in uncovered_spans(pieces, retail)[".data"] if hi > file_end]
+        storage_counts = storage.account(qualified_rows, retail_bss, original[1] + original[2], gaps)
     return {"sections": {g: dict(measure(groups[g], *starts[g]), start=list(starts[g])) for g in GROUPS},
             "supplied_by_other_object": moved,
             "vtable_targets": compare_vtables(groups[".rdata"], retail, image, linked),
@@ -861,7 +924,8 @@ def report(placement, retail_data, image_data, map_text, objects, linked, thunks
             "import_thunks": compare_thunks(thunks, rows, image),
             "headers": headers(retail, image),
             "original_bytes_without_source": uncovered,
-            "zero_fill_without_source": {name: size - files[name]["bytes"] for name, size in uncovered.items()},
+            "zero_fill_without_source": zero_fill,
+            "bss_storage": storage_counts,
             "file_backed_gaps": files,
             "project_data_without_original_address": counts,
             "project_data_without_original_address_common": common}

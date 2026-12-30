@@ -244,6 +244,36 @@ class SectionBaseTests(unittest.TestCase):
             data_layout.object_symbols([], rows, image, members=[("a.obj", obj)], bss_bases=bases)
             self.assertEqual(data_layout.linked_bss_start(image, groups, bases), expected)
 
+    def test_zero_fill_splits_a_gap_across_input_and_common_boundaries(self):
+        storage = data_layout.BssStorage()
+        obj = self.obj()
+        sec = obj.sections[1]
+        sec.name, sec.flags, sec.data = ".bss", 0xC0300080, bytes(5)
+        obj.symbols.append(SimpleNamespace(name="_common", storage=2, section=0, value=12))
+        storage.add(obj, {2: 0x1000})
+        storage.add(obj, {2: 0x1000})  # same folded COMDAT
+        sec.flags, sec.data = 0xC0400080, bytes(4)
+        storage.add(obj, {2: 0x1008})
+        rows = [("<common>", "_common", 0x1010)]
+        gaps = [(0x1004, 0x1012)]
+        self.assertEqual(storage.account(rows, 0x1000, 0x101c, gaps),
+                         {"input_bytes": 5, "input_alignment_bytes": 3,
+                          "common_bytes": 2, "common_alignment_bytes": 4, "unexplained_bytes": 0})
+        unknown = {"unexplained_bytes": 14}
+        self.assertEqual(storage.account([], 0x1000, 0x101c, gaps), unknown)
+        self.assertEqual(storage.account(rows, 0x1000, 0x1020, gaps), unknown)
+        self.assertEqual(storage.account(rows, 0x1001, 0x101c, gaps), unknown)
+        obj.symbols[-1].value = 16
+        storage.add(obj, {})
+        self.assertEqual(storage.account(rows, 0x1000, 0x101c, gaps), unknown)
+
+    def test_unexplained_bss_spacing_cannot_be_called_alignment(self):
+        storage = data_layout.BssStorage()
+        for second in (0x1000, 0x1002, 0x100c):
+            storage.sections = {(0x1000, 5, 4, "input"), (second, 4, 4, "input")}
+            self.assertEqual(storage.account([], 0x1000, second + 4, [(0x1001, 0x1004)]),
+                             {"unexplained_bytes": 3})
+
     def test_bss_subgroups_ignore_empty_and_unrelated_contributions(self):
         image = data_layout.Image(pe([(".abss", 0x2000, bytes(16)), (".data", 0x3000, bytes(64))]))
         groups = [(".bss$02", 0x403020, 4), (".bss", 0x403000, 0), (".bss$01", 0x403010, 4)]
@@ -453,6 +483,7 @@ class ImageTests(unittest.TestCase):
         result = data_layout.report(placement, image, image, "", [], {})
         self.assertEqual(result["original_bytes_without_source"], {".rdata": 4, ".data": 9})
         self.assertEqual(result["zero_fill_without_source"], {".rdata": 0, ".data": 4})
+        self.assertEqual(result["bss_storage"], {"unexplained_bytes": 4})
         self.assertEqual(result["file_backed_gaps"][".data"]["bytes"], 5)
 
     def test_only_an_exact_zero_gap_qualifies_for_input_alignment(self):
