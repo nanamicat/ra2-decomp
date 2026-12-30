@@ -26,7 +26,7 @@ BEGIN
             VALUE "FileDescription", "Main executable for Yuri's Revenge\0"
             VALUE "FileVersion", "1.11\0"
             VALUE "InternalName", "Sun\0"
-            VALUE "LegalCopyright", "Copyright \251 2001 Westwood Studios\0"
+            VALUE "LegalCopyright", L"Copyright \x00a9 2001 Westwood Studios\0"
             VALUE "LegalTrademarks", "Command & Conquer is a trademark of Westwood Studios\0"
             VALUE "OriginalFilename", "Sun.exe\0"
             VALUE "PrivateBuild", "\0"
