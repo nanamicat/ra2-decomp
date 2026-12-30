@@ -253,6 +253,21 @@ sys.exit(case['exit'])
         self.assertEqual(self.run_gate(record=True)[0], 1)
 
 
+    def test_reference_capture_preserves_a_concurrent_baseline(self):
+        import os
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "orig").mkdir()
+            (root / "orig/gamemd.exe").write_bytes(b"fixture")
+            path = root / "base.json"
+            with patch.dict(os.environ, RA2_SAVE_REFERENCES=str(path), RA2_REQUIRE_REFERENCES=""):
+                refs = checkall.ReferenceBaseline(root, record=False)
+                path.write_text("first writer")
+                with self.assertRaises(FileExistsError):
+                    refs.save()
+            self.assertEqual(path.read_text(), "first writer")
+            self.assertEqual(set(root.iterdir()), {path, root / "orig"})
+
     def test_lost_reference_cannot_be_offset_by_a_new_one(self):
         import os
         import tempfile

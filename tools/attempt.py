@@ -174,13 +174,13 @@ def save(args):
             "source_sha256": digest(candidate), "patch": source_patch(original, candidate),
             "overlay": overlay, "expected": verdict(src, address, args.overlay, module)}
     reproduce(data)
-    with tempfile.NamedTemporaryFile(dir=args.bundle.parent, delete=False) as tmp:
-        try:
+    tmp = tempfile.NamedTemporaryFile(dir=args.bundle.parent, delete=False)
+    try:
+        with tmp:
             tmp.write((json.dumps(data, indent=2) + "\n").encode())
-            tmp.flush()
-            os.link(tmp.name, args.bundle)
-        finally:
-            os.unlink(tmp.name)
+        os.link(tmp.name, args.bundle)
+    finally:
+        os.unlink(tmp.name)
     return data["expected"]
 
 

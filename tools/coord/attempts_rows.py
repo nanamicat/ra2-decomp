@@ -2,7 +2,6 @@
 import argparse
 from collections import defaultdict
 import csv
-import fcntl
 import hashlib
 import json
 import os
@@ -10,6 +9,11 @@ from pathlib import Path
 import re
 import sys
 from tempfile import NamedTemporaryFile
+
+if __package__:
+    from .table_lock import table_lock
+else:
+    from table_lock import table_lock
 
 
 def clean(s):
@@ -125,16 +129,16 @@ def merge(table, date, paths, known, done):
                            notes=clean(item.get("note")))
             added += 1
     if added:
-        with NamedTemporaryFile("w", newline="", dir=table.parent, delete=False) as f:
-            try:
+        f = NamedTemporaryFile("w", newline="", dir=table.parent, delete=False)
+        try:
+            with f:
                 writer = csv.writer(f, lineterminator="\n")
                 writer.writerow(fields)
                 for row in rows:
                     writer.writerow(row.get(k, "") for k in fields)
-                f.flush()
-                os.replace(f.name, table)
-            finally:
-                Path(f.name).unlink(missing_ok=True)
+            os.replace(f.name, table)
+        finally:
+            Path(f.name).unlink(missing_ok=True)
     return added
 
 
@@ -153,12 +157,8 @@ def main():
     with open("data/functions.csv") as f:
         known = {r["address"] for r in csv.DictReader(f)}
     done = settled(Path("data/progress.csv"))
-    lock = os.open(args.table.parent, os.O_RDONLY)
-    try:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+    with table_lock(args.table.parent):
         count = merge(args.table, args.date, args.journals, known, done)
-    finally:
-        os.close(lock)
     print(f"{count} new attempt observations")
 
 

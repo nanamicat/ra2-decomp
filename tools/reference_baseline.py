@@ -28,10 +28,12 @@ class ReferenceBaseline:
         if not self.output:
             return
         path = Path(self.output)
-        with tempfile.NamedTemporaryFile(dir=path.parent, mode="w", delete=False) as tmp:
-            try:
+        tmp = tempfile.NamedTemporaryFile(dir=path.parent, mode="w", delete=False)
+        try:
+            with tmp:
                 json.dump(dict(version=1, exe=self.exe, sites=sorted(self.sites)), tmp)
-                tmp.flush()
-                os.link(tmp.name, path)
-            finally:
-                os.unlink(tmp.name)
+            # Publish without replacing an existing baseline. Windows requires
+            # the file to be closed before its temporary name can be removed.
+            os.link(tmp.name, path)
+        finally:
+            os.unlink(tmp.name)

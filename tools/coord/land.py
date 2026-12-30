@@ -2,7 +2,6 @@
 import argparse
 from collections import Counter
 import csv
-import fcntl
 import os
 from pathlib import Path
 import shutil
@@ -14,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 import checkall
 from checkall import LINE
+from coord.table_lock import table_lock
 from landing_inputs import fingerprint
 
 
@@ -45,10 +45,10 @@ def generate(root, stage, date, journals):
     # Relative replay paths in a journal still refer to the original checkout.
     for entry in root.iterdir():
         if entry.name not in (".git", "data"):
-            (stage / entry.name).symlink_to(entry)
+            (stage / entry.name).symlink_to(entry, target_is_directory=entry.is_dir())
     for entry in (root / "data").iterdir():
-        if entry != stage and entry.name not in ("attempts.csv", "manifest.csv", "modules.csv"):
-            (data / entry.name).symlink_to(entry)
+        if entry != stage and entry.name not in ("attempts.csv", "manifest.csv", "modules.csv", ".tables.lock"):
+            (data / entry.name).symlink_to(entry, target_is_directory=entry.is_dir())
     shutil.copy2(root / "data/attempts.csv", data / "attempts.csv")
     subprocess.run([sys.executable, root / "tools/coord/attempts_rows.py", date, *journals], cwd=stage, check=True)
     for name in ("modules", "manifest"):
@@ -80,9 +80,7 @@ def main():
     journals = [p.resolve(strict=True) for p in args.journals]
     gate = args.gate.resolve(strict=True)
     data = ROOT / "data"
-    lock = os.open(data, os.O_RDONLY)
-    try:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+    with table_lock(data):
         stamp = check_log(ROOT, gate)
         subprocess.run(["bash", "tools/coord/landscan.sh"], cwd=ROOT, check=True)
         subprocess.run([sys.executable, "tools/coord/tally.py", "--gate", gate, *journals], cwd=ROOT, check=True)
@@ -93,8 +91,6 @@ def main():
                 raise ValueError("checkout changed while preparing the landing")
             publish(ROOT, stage)
         subprocess.run([sys.executable, "tools/coord/stale.py"], cwd=ROOT, check=True)
-    finally:
-        os.close(lock)
 
 
 if __name__ == "__main__":

@@ -88,7 +88,7 @@ STORAGE_STATIC = 3
 
 
 def wine_path(path):
-    return "Z:" + str(Path(path).resolve()).replace("/", "\\")
+    return "Z:\\" + "\\".join(Path(path).resolve().parts[1:])
 
 
 def toolenv():
@@ -713,7 +713,7 @@ def run_link(objdir, out, strict=False, artwork_from=None, retail_order=False, o
     # The original's tail starts with the game's import thunks, then the runtime.
     runtime = [*(f'"{wine_path(path)}"' for path in sdk), *runtime]
     lines += imports + runtime if retail_order else runtime + imports
-    rsp.write_text("\r\n".join(lines) + "\r\n", encoding="latin-1")
+    rsp.write_text("\r\n".join(lines) + "\r\n", encoding="latin-1", newline="")
     proc = subprocess.run(["wine", str(paths.BIN / "LINK.EXE"), "@" + wine_path(rsp)],
                           env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     log = proc.stdout.decode("latin-1")
