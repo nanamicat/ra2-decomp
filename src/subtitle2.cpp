@@ -212,15 +212,16 @@ void __stdcall Dispatch_Variable(wchar_t const * name, wchar_t * value, SubTitle
 }
 
 // FUNCTION: GAMEMD 0x006CA940
-inline bool __fastcall Read_Wide_Line(Straw * straw, wchar_t * buffer, int length)
+template<class CharType>
+bool __fastcall Read_Line(Straw & input, CharType * buffer, int length)
 {
 	buffer[0] = 0;
 	bool eof = false;
 	int count = 0;
 
 	while (count < length) {
-		wchar_t c;
-		if (straw->Get(&c, sizeof(c)) != sizeof(c)) {
+		CharType c;
+		if (input.Get(&c, sizeof(c)) != sizeof(c)) {
 			eof = true;
 			break;
 		}
@@ -240,7 +241,7 @@ wchar_t * SubTitleParserClass::Get_Next_Line(void)
 {
 	bool eof = false;
 	while (!eof) {
-		eof = Read_Wide_Line(&mInput, mBuffer, ARRAY_SIZE(mBuffer));
+		eof = Read_Line(mInput, mBuffer, ARRAY_SIZE(mBuffer));
 		++mLineNumber;
 		wchar_t * line = wcstrim(mBuffer);
 		if (wcslen(line) > 0 && *line != L';') return line;
