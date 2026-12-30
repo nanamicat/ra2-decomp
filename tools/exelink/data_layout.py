@@ -260,7 +260,7 @@ class BssStorage:
             if sym.storage == STORAGE_EXTERNAL and sym.section == 0 and sym.value:
                 self.commons[normal_name(sym.name)].add(sym.value)
 
-    def account(self, rows, start, end, gaps):
+    def account(self, rows, start, end, gaps, *, delta=0):
         """Intersect virtual gaps with a complete, independently anchored BSS run."""
         unknown = {"unexplained_bytes": sum(hi - lo for lo, hi in gaps)}
         blocks = set(self.sections)
@@ -275,7 +275,7 @@ class BssStorage:
         counts = Counter()
         pending = deque(gaps)
         for va, size, align, kind in sorted(blocks):
-            if not align or va != cursor + (-cursor) % align or va + size > end:
+            if not align or delta % align or va != cursor + (-cursor) % align or va + size > end:
                 return unknown
             while pending and pending[0][0] < va + size:
                 lo, hi = pending[0]
@@ -910,12 +910,16 @@ def report(placement, retail_data, image_data, map_text, objects, linked, thunks
     zero_fill = {name: size - files[name]["bytes"] for name, size in uncovered.items()}
     storage_counts = {"unexplained_bytes": zero_fill.get(".data", 0)}
     original, actual = retail.section(".data"), image.section(".data")
-    if (storage_counts["unexplained_bytes"] and actual and original[1:3] == actual[1:3]
-            and original[4] == actual[4] and retail_bss == linked_bss and retail_bss
-            and all(va == target for va, target, _ in groups[".bss"])):
+    # A shorter .rdata can move all of .data by a page. Translate the gaps
+    # only if the file boundary, BSS start and every measured offset agree.
+    delta = actual[1] - original[1] if actual else 0
+    if (storage_counts["unexplained_bytes"] and actual and original[2] == actual[2]
+            and original[4] == actual[4] and retail_bss and linked_bss and retail_bss + delta == linked_bss
+            and all(va + delta == target for va, target, _ in groups[".bss"])):
         file_end = original[1] + original[4]
-        gaps = [(max(lo, file_end), hi) for lo, hi in uncovered_spans(pieces, retail)[".data"] if hi > file_end]
-        storage_counts = storage.account(qualified_rows, retail_bss, original[1] + original[2], gaps)
+        gaps = [(max(lo, file_end) + delta, hi + delta)
+                for lo, hi in uncovered_spans(pieces, retail)[".data"] if hi > file_end]
+        storage_counts = storage.account(qualified_rows, linked_bss, actual[1] + actual[2], gaps, delta=delta)
     return {"sections": {g: dict(measure(groups[g], *starts[g]), start=list(starts[g])) for g in GROUPS},
             "supplied_by_other_object": moved,
             "vtable_targets": compare_vtables(groups[".rdata"], retail, image, linked),

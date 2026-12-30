@@ -260,12 +260,35 @@ class SectionBaseTests(unittest.TestCase):
                          {"input_bytes": 5, "input_alignment_bytes": 3,
                           "common_bytes": 2, "common_alignment_bytes": 4, "unexplained_bytes": 0})
         unknown = {"unexplained_bytes": 14}
+        self.assertEqual(storage.account(rows, 0x1000, 0x101c, gaps, delta=4), unknown)
         self.assertEqual(storage.account([], 0x1000, 0x101c, gaps), unknown)
         self.assertEqual(storage.account(rows, 0x1000, 0x1020, gaps), unknown)
         self.assertEqual(storage.account(rows, 0x1001, 0x101c, gaps), unknown)
         obj.symbols[-1].value = 16
         storage.add(obj, {})
         self.assertEqual(storage.account(rows, 0x1000, 0x101c, gaps), unknown)
+
+    def test_whole_section_shift_preserves_virtual_storage_only_when_offsets_agree(self):
+        def image(rva, raw=0x30):
+            data = bytearray(pe([(".rdata", 0x1000, b"abcd"), (".data", rva, bytes(raw))]))
+            struct.pack_into("<I", data, 0x58 + 0xE0 + 40 + 8, 0x40)
+            return data
+
+        name = "?y@?4??f@@3HA"
+        common = SimpleNamespace(name=name, storage=2, section=0, value=16)
+        obj = SimpleNamespace(symbols=[common], sections=[])
+        placement = {"symbols": [[".data", 0x404030, 4, name, "bss", "a.obj"]],
+                     "pieces": [(".data", 0x404000, 0x34)]}
+
+        def account(linked, text=MAP):
+            with patch.object(data_layout, "object_groups", return_value=[("a.obj", [obj])]):
+                return data_layout.report(placement, image(0x4000), linked, text, [], {})["bss_storage"]
+
+        self.assertEqual(account(image(0x3000)),
+                         {"common_alignment_bytes": 0, "common_bytes": 12, "unexplained_bytes": 0})
+        self.assertEqual(account(image(0x3000, 0x34)), {"unexplained_bytes": 12})
+        self.assertEqual(account(image(0x3000), MAP.replace("00403030", "00403034")),
+                         {"unexplained_bytes": 12})
 
     def test_unexplained_bss_spacing_cannot_be_called_alignment(self):
         storage = data_layout.BssStorage()
