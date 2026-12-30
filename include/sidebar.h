@@ -86,8 +86,6 @@ class SidebarClass : public PowerClass
 		void Request_Redraw(void);
 		void OnTechnoDestroyed(TechnoClass * techno);
 		void Request_Column_Redraw(int tab);
-		bool FUN_006A6220(int control);
-		bool FUN_006A6290(int control);
 		bool AddCameo(RTTIType type, int id);
 		void UpdateScrollButtons(void);
 		int GetVisibleCameoCount(void);

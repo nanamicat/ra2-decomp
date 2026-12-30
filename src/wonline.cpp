@@ -76,6 +76,7 @@ extern int WestwoodOnline_Tournament;
 #include "rect.h"
 #include "arraylist.h"
 #include "session.h"
+#include "sounddlg.h"
 #include "timer.h"
 #include "wstring.h"
 #include "widewstring.h"
@@ -9603,7 +9604,6 @@ namespace OwnerDraw {
 }
 void Load_WOL_Sound_Options_Art(void);
 void Free_WOL_Sound_Options_Art(void);
-#include "sounddlg.h"
 
 // FUNCTION: GAMEMD 0x0078EBC0
 BOOL CALLBACK WOL_Options_Dialog_Proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)

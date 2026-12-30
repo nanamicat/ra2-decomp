@@ -139,7 +139,6 @@ class MapClass: public GScreenClass
 		void Destroy_Low_Bridge_NS(Cell const & cell);
 		void Destroy_Low_Bridge2_EW(Cell const & cell);
 		void Destroy_Low_Bridge2_NS(Cell const & cell);
-		bool FUN_0057BAA0(Cell const & cell);
 		bool Damage_Low_Bridge2(Cell const & cell);
 		bool Damage_Low_Bridge2_EW(Cell const & cell);
 		bool Damage_Low_Bridge2_NS(Cell const & cell);
@@ -153,7 +152,6 @@ class MapClass: public GScreenClass
 		void Spring_Low_Bridge2_Destroyed_EW(Cell cell);
 		static int Get_Low_Bridge2_EW_Neighbor_Mask(Cell const & cell);
 		static int Get_Low_Bridge2_NS_Neighbor_Mask(Cell const & cell);
-		void FUN_00576770(Cell const & cell);
 		void Update_Pathfinding_1(void);
 
 	private:

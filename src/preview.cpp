@@ -7,6 +7,7 @@
 #include "data.h"
 #include "preview.h"
 #include "rect.h"
+#include "lightcon.h"
 #include "overtype.h"
 #include "_map.h"
 #include "_surface.h"
@@ -30,7 +31,6 @@
 #include "dialog.h"
 #include "scheme.h"
 #include "draw.h"
-#include "scenario.h"
 #include "shapeset.h"
 #include "color.hh"
 
@@ -39,31 +39,31 @@
 // SYNTHETIC: GAMEMD 0x006404D0 SYMBOL
 // _$E2
 // SYNTHETIC: GAMEMD 0x006404F0 SYMBOL
-// _$E14
+// _$E15
 // SYNTHETIC: GAMEMD 0x00640520 SYMBOL
-// _$E17
+// _$E18
 // SYNTHETIC: GAMEMD 0x00640540 SYMBOL
-// _$E20
+// _$E21
 // SYNTHETIC: GAMEMD 0x00640560 SYMBOL
-// _$E23
+// _$E24
 // SYNTHETIC: GAMEMD 0x00640580 SYMBOL
-// _$E26
+// _$E27
 // SYNTHETIC: GAMEMD 0x006405A0 SYMBOL
-// _$E29
+// _$E30
 // SYNTHETIC: GAMEMD 0x006405C0 SYMBOL
-// _$E32
+// _$E33
 // SYNTHETIC: GAMEMD 0x00640600 SYMBOL
-// _$E35
+// _$E36
 // SYNTHETIC: GAMEMD 0x00640630 SYMBOL
-// _$E38
+// _$E39
 // SYNTHETIC: GAMEMD 0x00640660 SYMBOL
-// _$E41
+// _$E42
 // SYNTHETIC: GAMEMD 0x00640690 SYMBOL
-// _$E44
+// _$E45
 // SYNTHETIC: GAMEMD 0x006406A0 SYMBOL
-// _$E47
+// _$E48
 // SYNTHETIC: GAMEMD 0x006406C0 SYMBOL
-// _$E50
+// _$E51
 
 // FUNCTION: GAMEMD 0x006406E0
 MapPreviewClass::MapPreviewClass(void) :
@@ -92,7 +92,6 @@ ConvertClass * Get_Shell_Converter(void);
 static inline int Min_Ref(int a, int b) { return (b < a) ? b : a; }
 
 #include "house.h"
-#include "lightcon.h"
 
 extern const int StandardResWidth;
 extern const int WideScreenThreshold;

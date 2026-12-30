@@ -4,6 +4,7 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#include "msgbox.h"
 #include "_warhead.h"
 #include "geometry.h"
 #include "version.h"
@@ -55,7 +56,6 @@
 #include "language\language.h"
 #include "light.h"
 #include "mainloop.h"
-#include "msgbox.h"
 #include "msgloop.h"
 #include "netdlg.h"
 #include "netshare.h"
@@ -886,9 +886,6 @@ static void __fastcall Queue_AI_Multiplayer(void)
 
 // SYNTHETIC: GAMEMD 0x00648340 SYMBOL
 // _$E218
-static void Check_Mirror(void)
-{
-}
 
 unsigned short SentCommandCount;
 
@@ -2312,6 +2309,7 @@ extern QueueClass<EventClass, (MAX_EVENTS * 2)> MirrorList;
 unsigned int LastEventDelay = 0xffffffff;
 int CountOtherUndefeatedHumanHouses(HouseClass * house);
 void __fastcall Spread_Units_Around_Cell(int start, int count);
+void Check_Mirror(void);
 void __fastcall Dump_Packet_Too_Late_Stuff(EventClass *event);
 
 // FUNCTION: GAMEMD 0x0064B660
@@ -4409,7 +4407,7 @@ void __fastcall Dump_Packet_Too_Late_Stuff(EventClass *event)
 }
 
 // FUNCTION: GAMEMD 0x00652100
-void FUN_00652100(void)
+void Check_Mirror(void)
 {
 }
 

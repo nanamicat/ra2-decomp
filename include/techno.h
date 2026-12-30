@@ -398,10 +398,6 @@ class TechnoClass : public RadioClass, public FlasherClass, public StageClass
 		int Get_Current_Turret_Number(void) const;
 		int Turret_Changed(void);
 		int Get_Current_Weapon_Number(void) const;
-		bool FUN_0070DD50(void) const;
-		int FUN_0070DD70(void) const;
-		int FUN_0070DD90(void) const;
-		int FUN_0070DDA0(void) const;
 		int Get_Gattling_Stage(void) const;
 		void SetCurrentWeaponStage(int stage);
 		void Set_Gattling_Value(int value);
@@ -540,15 +536,12 @@ class TechnoClass : public RadioClass, public FlasherClass, public StageClass
 		virtual void UpdateAttackMove(void);
 		virtual bool RefreshMegaMission(void);
 
-		bool FUN_005F6C70(void) const;
 		EBolt * CreateEBolt(AbstractClass * target, WeaponTypeClass * weapon, Coord const & source_coord);
 		EBolt * FireEBolt(ObjectClass * target);
 		RadBeam * CreateRadBeam(ObjectClass * target, int type);
 		void CreateRadBeams(int spread);
-		void FUN_006FF950(void);
 		int Estimate_Damage(TechnoClass * target, WeaponTypeClass const * weapon) const;
 		LaserDrawClass * Laser_Zap(AbstractClass * target, int which, WeaponTypeClass * weapon, Coord const & source_coord);
-		FireErrorType FUN_006FC090(AbstractClass * target, int which) const;
 		bool CanPassiveAcquireTargets(void) const;
 		bool CanOpportunityFire(void) const;
 		int Can_Fire_From_Here(FireErrorType error) const;
@@ -558,7 +551,6 @@ class TechnoClass : public RadioClass, public FlasherClass, public StageClass
 		void Distribute_Fire(void);
 		int Is_Not_Guard_Or_Sticky(FireErrorType error) const;
 		bool IsMindControlled(void) const;
-		void FUN_00710460(void);
 		void EnteredOpenTopped(TechnoClass * who);
 		void ExitedOpenTopped(TechnoClass * who);
 		void SetTargetForPassengers(AbstractClass * target);
@@ -573,9 +565,7 @@ class TechnoClass : public RadioClass, public FlasherClass, public StageClass
 		void Set_Targeting_Timer(int delay);
 		void Shorten_Targeting_Timer(void);
 		bool TargetingTimerFinished(void);
-		void FUN_0070F850(void);
 		void Go_Berzerk(int duration);
-		Cell FUN_0070F8F0(int rad, unsigned unused);
 		void Draw_Behind_Marker(Point2D const & point, Rect const & rect);
 
 

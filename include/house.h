@@ -473,8 +473,6 @@ class HouseClass : public AbstractClass, public IHouse, public IPublicHouse, pub
 		void Recall_Units_To_Base(void);
 		bool Can_Rebuild_Node(BaseNodeClass * node);
 		void Shift_Base_Nodes(Cell offset);
-		void FUN_0050D290(HouseClass * other);
-		void FUN_0050D2D0(HouseClass * other);
 		void RespawnStartingForces(void);
 		void Add_Starting_Force(TechnoTypeClass const * type, Cell cell);
 		void Clear_Starting_Forces(void);
@@ -647,8 +645,6 @@ class HouseClass : public AbstractClass, public IHouse, public IPublicHouse, pub
 		double GetArmorMultiplier(TechnoTypeClass const * type) const;
 		float Cost_Multiplier(TechnoTypeClass const * type) const;
 		float Factory_Plant_Cost_Multiplier(TechnoTypeClass const * type) const;
-		bool FUN_0050B730(void) const;
-		bool FUN_0050B760(BuildingTypeClass const * type, Cell const & cell);
 		float Income_Multiplier(void) const;
 
 		static void Read_All(CCINIClass const & ini);

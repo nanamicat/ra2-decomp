@@ -239,7 +239,6 @@ class CellClass : public AbstractClass
 		bool Is_Bridge_Here(void) const;
 		int GetLevel(void) const;
 		BuildingClass * Cell_Building(void) const;
-		bool FUN_00484AE0(void) const;
 		bool Is_Tiberium_Land(void) const;
 		bool Is_Covered_By_Building(void) const;
 		Cell Fetch_CellID(void) const {return(CellID);}

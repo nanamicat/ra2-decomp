@@ -4,6 +4,7 @@
 // Derived from Electronic Arts source code; EA's GPL Section 7 terms apply (COPYING.md).
 
 #include "always.h"
+#include "_rules.h"
 #include "conquer.h"
 #include "_rect.h"
 #include "rect.h"
@@ -20,7 +21,6 @@
 #include "_map.h"
 #include "_rtti.h"
 #include "house.h"
-#include "_rules.h"
 #include "_tactica.h"
 #include "_zbuffer.h"
 #include "anim.h"

@@ -199,7 +199,6 @@ void __fastcall Show_Title_Movie(HWND dialog)
 }
 
 void __cdecl DebugString(char const * format, ...);
-extern unsigned char DAT_00A8E960;
 void __fastcall Darken_Surface(Surface * surface, bool update);
 void __fastcall Read_Battle_INI(CCINIClass & ini);
 void Play_Movie(char const * name, ThemeType theme, bool clrscrn_after, bool stretch, bool clrscrn_before, bool fullscreen);
@@ -843,7 +842,6 @@ extern const char * CampaignSovietStart;
 extern const char * CampaignBootCampStart;
 unsigned char UseCampaignList;
 AudioController CampaignAudio;
-extern unsigned char DAT_00ABCE08;
 
 #include "ownertalk.h"
 
@@ -879,7 +877,6 @@ bool Skirmish_Mode_Dialog(void);
 void __fastcall Set_Chat_Auto_Reply(bool enabled, wchar_t const * text);
 void Planning_Reset_State(void);
 void Show_Who_Was_Responsible(void);
-extern unsigned char DAT_008A00A0;
 extern int SelectGameProtocol;
 
 static void Cheat_Disable(void)
@@ -1774,14 +1771,10 @@ void Anim_Init(void)
 	Set_Option(OPTION_PLAY_FROM_MIXFILE);
 }
 
-extern unsigned char DAT_00A8ED6B;
 int AudioRecordingMode;
-extern unsigned char DAT_0089E3A0;
 namespace Game { extern unsigned char EnableMPSyncDebug; }
 extern bool SpeedControlEnabled;
 extern int g_CommandLineRouterMode;
-extern unsigned char DAT_008175B0;
-extern unsigned char DAT_0089F978;
 extern bool Debug_Quiet;
 void __fastcall Set_Jabber_Option(int value);
 void __fastcall Set_Str_Option(int value);
@@ -2158,7 +2151,6 @@ extern MFCD * IsoGenericMix;
 extern MFCD * MapsMDMix;
 extern MFCD * MapsMix;
 extern MFCD * MultiMDMix;
-extern MFCD * DAT_0087E738;
 extern MFCD * MoviesMix;
 extern DynamicVectorClass<MFCD *> ExpandMapsMix;
 extern DynamicVectorClass<MFCD *> MoviesMixLocal;

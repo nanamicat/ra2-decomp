@@ -205,7 +205,6 @@ namespace OwnerDraw {
 
 }
 
-#include "tiprequest.h"
 #include "_keyboar.h"
 #include "_rules.h"
 #include "abortdlg.hh"
@@ -233,6 +232,7 @@ namespace OwnerDraw {
 #include "srfcache.h"
 #include "swap.h"
 #include "theme.h"
+#include "tiprequest.h"
 #include "voc.h"
 #include "vox.h"
 #include "windlg.h"

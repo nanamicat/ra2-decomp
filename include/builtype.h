@@ -26,7 +26,6 @@ class BuildingTypeClass : public TechnoTypeClass
 
 		bool Is_Deployable(void) const;
 		bool IsVehicle(void) const;
-		BuildingTypeClass * FUN_00465D80(void);
 		StructType HeapID;
 
 		Cell const * OccupyList;

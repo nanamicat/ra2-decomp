@@ -82,7 +82,6 @@ class DisplayClass: public MapClass
 		void All_To_Look(bool units_only=false, bool=false);
 		void Update_Technos_Visibility(bool units_only, bool is_fog);
 		void Reveal_Technos(bool units_only, bool is_fog);
-		void FUN_004ADFF0(bool units_only, bool is_fog);
 		void Set_Copy_Cursor_Shape(Cell const * list);
 		bool ProcessClickCoords(Point2D * src, Cell * cell, Coord * coord, ObjectClass ** target, unsigned char * a5, unsigned char * a6);
 		void Constrained_Look(Coord const & coord, LEPTON distance);
