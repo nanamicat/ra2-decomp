@@ -75,6 +75,24 @@ def globals_references(obj, bindings, code):
     return seen
 
 
+def globals_bindings(ordered):
+    """Strip slot padding from the bool and three-byte RGB objects in Globals."""
+    bindings = {}
+    for i, (va, width, name) in enumerate(ordered):
+        if i + 1 < len(ordered) and va + width > ordered[i + 1][0]:
+            return None
+        if name.endswith(("@@3VRGBClass@@A", "@@3VRGBClass@@B")):
+            if width not in (3, 4, 8):
+                return None
+            width = 3
+        elif name.endswith("@@3_NA"):
+            if not 1 <= width <= 8:
+                return None
+            width = 1
+        bindings[name] = va, width
+    return bindings
+
+
 def order_globals_storage(raw, entries, retail, starts):
     """Verify Globals against its initializers, the flag run and adjacent BSS."""
     obj = CoffObject(raw)
@@ -95,20 +113,24 @@ def order_globals_storage(raw, entries, retail, starts):
     begin = ordered[0][0]
     end = ordered[-1][0] + ordered[-1][1]
     start, length, _, backed = retail.by_name[".data"]
-    if (end - begin != size or begin < start + backed or end > start + length
+    if (begin < start + backed or end > start + length
             or starts[bisect_left(starts, begin):bisect_left(starts, end)] != [v for v, _, _ in ordered]
             or not next_aligned_block(end, starts)):
         return None
 
-    # Accept only the recorded widths whose alignment gaps follow the two RGB
-    # slots, SidebarRedraws, GameActive and ScoresPresent.
-    gaps = [v - va - w for (va, w, _), (v, _, _) in zip(ordered, ordered[1:]) if v != va + w]
-    if (sorted(gaps) != [3, 4, 4, 4, 7]
-            or not dense([(offsets[n], w) for _, w, n in ordered], size, 8, exact_padding=True)):
+    # Renaming a global can change VC6's packing before the flag run.
+    # Require the same run at the end of both blocks and check the two
+    # packings independently in checked_reorder.
+    bindings = globals_bindings(ordered)
+    if not bindings:
+        return None
+    gaps = {name: v - va - w for (va, w, name), (v, _, _) in zip(ordered, ordered[1:])
+            if v != va + w and not name.endswith(("@@3VRGBClass@@A", "@@3VRGBClass@@B"))}
+    if gaps != {"?SidebarRedraws@@3HA": 4, "?GameActive@@3_NA": 7, "?ScoresPresent@@3_NA": 3}:
         return None
     tail = ordered[-47:]
     if (tail[0][2] != "_LEVEL_LEPTON_H" or sum(w for _, w, _ in tail) != end - tail[0][0]
-            or any(va - offsets[n] != begin for va, _, n in tail)):
+            or any(end - va != size - offsets[n] for va, _, n in tail)):
         return None
 
     text, length, _, _ = retail.by_name[".text"]
@@ -133,8 +155,7 @@ def order_globals_storage(raw, entries, retail, starts):
     buffers = {n for n in slots if n.startswith("?DAT_") and n.endswith("@@3PAEA")}
     if sorted(slots[n][1] for n in buffers) != [2, 8, 8, 8] or seen & buffers:
         return None
-    bindings = {n: (va, 1 if n.endswith("@@3_NA") else w) for va, w, n in ordered}
-    return checked_reorder(raw, bindings, (begin, end, size), (), keep_size=True)
+    return checked_reorder(raw, bindings, (begin, end, size), (), keep_size=end - begin == size)
 
 
 def alignment_gap(cursor, offset, maximum):

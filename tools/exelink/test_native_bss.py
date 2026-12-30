@@ -157,6 +157,9 @@ class NativeBSSTests(unittest.TestCase):
             names[va] = f"?DAT_{va:08X}@@3PAEA"
         for va in (0x8B41C0, 0xA83D49, 0xA8E378, 0xA8EC74, 0xA8ECD0, 0xA8ED75, 0xA8ED81, 0xA8ED88, 0xA8ED91, 0xA8ED9D, 0xA8EDD4):
             names[va] = f"?flag_{va:x}@@3_NA"
+        names.update({0xA83DC0: "?Cyan_Color@@3VRGBClass@@A", 0xA8E980: "?Yellow_Color@@3VRGBClass@@A",
+                      0xA83EC8: "?Standard_Green_Color@@3VRGBClass@@A",
+                      0xA8E9A0: "?GameActive@@3_NA", 0xA8EC74: "?ScoresPresent@@3_NA"})
         slots = {names.get(va, f"_{va:x}"): (off, va, size) for off, va, size in rows}
         entries = [(va, size, name) for name, (_, va, size) in slots.items()]
         starts = sorted([va for va, _, _ in entries] + [0xA8EDE0])
@@ -173,7 +176,7 @@ class NativeBSSTests(unittest.TestCase):
             return order_globals_storage(obj, rows, retail, boundaries)
 
         raw = self.group_fixture(slots, 0x1DAD15, refs)
-        # The final 47 symbols already have retail offsets. Never resize Globals.
+        # Extra bytes after the final 47 symbols cannot be alignment.
         self.assertIsNone(order(self.group_fixture(slots, 0x1DAD35, refs), entries))
         ordered = order(raw, entries)
         combined = CoffObject(ordered)
@@ -181,6 +184,28 @@ class NativeBSSTests(unittest.TestCase):
         offsets = {slots[s.name][1]: s.value for s in combined.symbols if s.name in slots}
         self.assertEqual(offsets, {va: va - 0x8B40C8 for _, va, _ in slots.values()})
         self.assertEqual(order(ordered, entries), ordered)
+        # A vector between a pointer and an RGB triple introduces two gaps.
+        # The flag run must move together and still end at the section boundary.
+        repacked = {}
+        for name, (off, va, width) in slots.items():
+            if off == 0x1D7154:
+                off = 0x1D7170
+            elif off >= 0x1D7170:
+                off += 8
+            repacked[name] = off, va, width
+        larger = self.group_fixture(repacked, 0x1DAD1D, refs)
+        padded = [(va, 8 if va in (0xA83DC0, 0xA8E980) else width, n) for va, width, n in entries]
+        resized = order(larger, padded)
+        verified = CoffObject(resized)
+        self.assertEqual(len(verified.sections[0].data), 0x1DAD15)
+        self.assertEqual({slots[s.name][1]: s.value for s in verified.symbols if s.name in slots}, offsets)
+        self.assertEqual(order(resized, padded), resized)
+        for bad_width in (2, 5, 9):
+            bad = [(va, bad_width if va == 0xA83DC0 else w, n) for va, w, n in padded]
+            self.assertIsNone(order(larger, bad))
+        broken = dict(repacked)
+        broken[names[0xA83EC8]] = (0x1D7174, 0xA83EC8, 4)
+        self.assertIsNone(order(self.group_fixture(broken, 0x1DAD1D, refs), padded))
         self.assertIsNone(order(raw, entries[:-1]))
         self.assertIsNone(order(raw, entries, boundaries=starts[:-1]))
         self.assertIsNone(order(raw, entries, boundaries=sorted(starts + [0x8B4101])))
