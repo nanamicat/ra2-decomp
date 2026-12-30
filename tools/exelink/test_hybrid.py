@@ -93,6 +93,11 @@ class DataObjectTests(unittest.TestCase):
         sec = headers[".rsrc$01"]
         self.assertEqual(obj[sec[3]:sec[3] + 0x40], retail.fill(RSRC, 0x40))
 
+    def test_linker_supplies_the_gap_after_the_iat(self):
+        padding = []
+        hybrid.data_object(FakeRetail(), linker_padding=padding)
+        self.assertEqual(padding, [[".rdata", RDATA + 24, 8, "linker", "alignment after IAT"]])
+
     def test_nonzero_gap_after_the_iat_is_refused(self):
         retail = FakeRetail()
         retail.patch(RDATA + 0x18, b"\x01")

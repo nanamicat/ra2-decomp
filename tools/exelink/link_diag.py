@@ -487,6 +487,8 @@ def print_data_layout(data):
         if gaps.get("table_bytes"):
             detail = ", ".join(f"{k} {v}" for k, v in gaps["table_bytes"].items())
             print(f"    {detail}; nonzero bytes outside tables: {gaps['nonzero_outside_tables']}")
+        if gaps.get("input_alignment_bytes"):
+            print(f"    zero bytes explained by input alignment: {gaps['input_alignment_bytes']}")
     for name, s in data["headers"]["sections"].items():
         print(f"  {name:<7} original {s['original'][1] if s['original'] else '-':>8}  "
               f"linked {s['linked'][1] if s['linked'] else '-':>8}")

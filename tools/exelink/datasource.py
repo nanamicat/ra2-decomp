@@ -196,7 +196,8 @@ def _prune(accepted):
 
 def record_input(piece, sec, number, raw, offset=0):
     """Keep the originating COFF extent, including when a plain section has several labels."""
-    if sec["uninitialized"] or sec["name"].partition("$")[0] not in (".rdata", ".data"):
+    if (sec["uninitialized"] or (sec["name"].partition("$")[0] not in (".rdata", ".data")
+                                and sec["name"] != ".xdata$x")):
         return
     align = coffgen.section_alignment(raw, number)
     if align not in coffgen.ALIGN:
@@ -235,6 +236,26 @@ def section_boundaries(pieces):
             ends[va + size] = name
             run = None
     return starts, ends
+
+
+def input_padding(pieces, retail):
+    """Map the following VA to (output section, length, alignment) for proven LINK gaps."""
+    starts, ends = section_boundaries(pieces)
+    # LINK 6 places RTTI after plain read-only data, then exception tables.
+    transitions = ((".rdata", ".rdata$r"), (".rdata$r", ".xdata$x"))
+    padding = {}
+    for left, right in zip(pieces, pieces[1:]):
+        cursor, va = left["va"] + left["size"], right["va"]
+        if va <= cursor or cursor not in ends or va not in starts:
+            continue
+        section, align = starts[va]
+        if ends[cursor] != section and (ends[cursor], section) not in transitions:
+            continue
+        gap = va - cursor
+        if gap == (-cursor) % align and retail.fill(cursor, gap) == bytes(gap):
+            output = ".rdata" if section == ".xdata$x" else section.partition("$")[0]
+            padding[va] = output, gap, align
+    return padding
 
 
 def _verified_prefix(sec, data, symbols, address_of, retail, regions):

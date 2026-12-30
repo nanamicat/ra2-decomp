@@ -683,8 +683,28 @@ def table_bytes(retail):
     ranges = []
     imports(retail, ranges=ranges)
     addresses = {va: "imports" for start, size in ranges for va in range(start, start + size)}
+    # Only the names can have odd lengths. Accept a trailing zero byte
+    # only when the next record or the end of .rdata proves its extent.
+    section = retail.section(".rdata")
+    starts = {va for va, _ in ranges}
+    if section:
+        starts.add(section[1] + section[2])
+    for start, size in ranges:
+        end = start + size
+        if (start % 2 == 0 and size % 2 and end + 1 in starts and end not in addresses
+                and retail.read(end, 1) == b"\0"):
+            addresses[end] = "import_name_padding"
     debug = retail.base + retail.directories[6][0]
-    for va in range(debug, debug + 28 * len(debug_entries(retail)["stored"])):
+    records = debug_entries(retail)["stored"]
+    iat, length = retail.directories[12]
+    iat += retail.base
+    end = iat + length
+    if (records and section and section[1] == iat and 0 < length <= len(addresses)
+            and end < debug == ((end + 15) & -16)
+            and all(addresses.get(va) == "imports" for va in range(iat, end))
+            and retail.read(end, debug - end) == bytes(debug - end)):
+        addresses.update(dict.fromkeys(range(end, debug), "iat_padding"))
+    for va in range(debug, debug + 28 * len(records)):
         addresses[va] = "debug_directory"
     data, text = retail.section(".data"), retail.section(".text")
     if data and text:
@@ -696,10 +716,12 @@ def table_bytes(retail):
     return addresses
 
 
-def file_backed_gaps(pieces, retail, image=None):
+def file_backed_gaps(pieces, retail, image=None, *, input_padding=()):
     """Uncovered spans in the original. A unique byte match in the corresponding
     linked section is a location hint only. Never count it as source coverage."""
     tables = table_bytes(retail)
+    padding = {(section, va, size): align for section, va, size, align in input_padding
+               if align in (2, 4, 8, 16) and size == (-va) % align}
     by_section = defaultdict(list)
     for section, va, size, *_ in pieces:
         if size > 0:
@@ -729,6 +751,7 @@ def file_backed_gaps(pieces, retail, image=None):
             limit = offset + min(extent, width)
         spans = []
         totals = Counter()
+        aligned = 0
         outside = 0
         for lo, hi in gaps:
             size = hi - lo
@@ -737,6 +760,10 @@ def file_backed_gaps(pieces, retail, image=None):
             # Do not count the entire span as table data. A gap can straddle
             # padding, a table and an unrelated definition.
             covered = Counter(tables[va] for va in range(lo, hi) if va in tables)
+            align = padding.get((name, lo, size))
+            if align and not covered and not span["nonzero"]:
+                span["input_alignment"] = align
+                aligned += size
             if covered:
                 span["table_bytes"] = dict(covered)
                 if covered["debug_directory"]:
@@ -756,6 +783,8 @@ def file_backed_gaps(pieces, retail, image=None):
                         "spans": spans}
         if totals:
             result[name].update(table_bytes=dict(totals), nonzero_outside_tables=outside)
+        if aligned:
+            result[name]["input_alignment_bytes"] = aligned
     return result
 
 
@@ -820,6 +849,7 @@ def report(placement, retail_data, image_data, map_text, objects, linked, thunks
             "import_thunks": compare_thunks(thunks, rows, image),
             "headers": headers(retail, image),
             "original_bytes_without_source": unknown_bytes(placement.get("pieces", ()), retail),
-            "file_backed_gaps": file_backed_gaps(placement.get("pieces", ()), retail, image),
+            "file_backed_gaps": file_backed_gaps(placement.get("pieces", ()), retail, image,
+                                                 input_padding=placement.get("input_padding", ())),
             "project_data_without_original_address": counts,
             "project_data_without_original_address_common": common}

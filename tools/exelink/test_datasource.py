@@ -143,6 +143,20 @@ class CandidateTests(Fixture):
                 self.assertEqual(padding, [])
                 self.assertEqual(b"".join(part[2] for part in parts), self.retail.fill(va, 12))
 
+    def test_read_only_subsections_align_at_known_link_boundaries_only(self):
+        va = RDATA + 0x100
+        self.retail.patch(va, b"abcd" + bytes(4) + b"next")
+        for left, right, allowed in [
+            (".rdata", ".rdata$r", True), (".rdata$r", ".xdata$x", True),
+            (".xdata$x", ".xdata$x", True), (".xdata$x", ".rdata$r", False),
+            (".data", ".xdata$x", False), (".rdata", ".rdata$t", False),
+        ]:
+            with self.subTest(left=left, right=right):
+                pieces = [{"va": va, "size": 4, "input_section": left, "alignment": 4},
+                          {"va": va + 8, "size": 4, "input_section": right, "alignment": 8}]
+                self.assertEqual(datasource.input_padding(pieces, self.retail),
+                                 {va + 8: (".rdata", 4, 8)} if allowed else {})
+
     def literal(self, at, size=4):
         return bytes(self.retail.fill(at, size))
 

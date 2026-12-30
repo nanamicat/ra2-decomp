@@ -443,6 +443,18 @@ class ImageTests(unittest.TestCase):
             {"address": 0x403001, "size": 2, "nonzero": 0},
         ]}})
 
+    def test_only_an_exact_zero_gap_qualifies_for_input_alignment(self):
+        retail = data_layout.Image(pe([(".rdata", 0x1000, b"x" + bytes(3) + b"yabcz")]))
+        pieces = [(".rdata", 0x401000 + n, 1) for n in (0, 4, 8)]
+        padding = [(".rdata", 0x401001, 3, 4), (".rdata", 0x401005, 3, 4)]
+        result = data_layout.file_backed_gaps(pieces, retail, input_padding=padding)[".rdata"]
+        self.assertEqual((result["bytes"], result["input_alignment_bytes"]), (6, 3))
+        self.assertEqual(result["spans"][1]["input_alignment"], 4)
+        self.assertNotIn("input_alignment", result["spans"][0])
+        for entry in ((".data", 0x401001, 3, 4), (".rdata", 0x401001, 3, 8), (".rdata", 0x401002, 2, 4)):
+            gaps = data_layout.file_backed_gaps(pieces, retail, input_padding=[entry])
+            self.assertNotIn("input_alignment_bytes", gaps[".rdata"])
+
     def test_unplaced_data_can_already_be_in_the_link(self):
         data = b"ABCD/aaa"
         retail = data_layout.Image(pe([(".rdata", 0x1000, data)]))
@@ -473,7 +485,7 @@ class ImageTests(unittest.TestCase):
         pieces = [(".rdata", 0x401000, 4), (".rdata", 0x401140, 4)]
         gaps = data_layout.file_backed_gaps(pieces, retail)[".rdata"]
         # IAT remainder, ILT, descriptor and terminator, hint/name, DLL name.
-        self.assertEqual(gaps["table_bytes"], {"imports": 8 + 12 + 40 + 7 + 6})
+        self.assertEqual(gaps["table_bytes"], {"imports": 8 + 12 + 40 + 7 + 6, "import_name_padding": 1})
         self.assertEqual(gaps["nonzero_outside_tables"], 2)
         self.assertEqual(gaps["spans"][0]["nonzero_outside_tables"], 1)
         self.assertEqual(gaps["bytes"], len(body) - 8)
@@ -481,7 +493,24 @@ class ImageTests(unittest.TestCase):
         struct.pack_into("<I", body, 0x80, 0)
         retail = data_layout.Image(pe([(".rdata", 0x1000, body)], {1: directory, 12: iat}))
         self.assertEqual(data_layout.file_backed_gaps(pieces, retail)[".rdata"]["table_bytes"],
-                         {"imports": 8 + 40 + 7 + 6})
+                         {"imports": 8 + 40 + 7 + 6, "import_name_padding": 1})
+
+    def test_import_padding_needs_zero_bytes_and_a_confirmed_next_record(self):
+        body, directory, iat = import_section(0x1000, [("A.dll", ["Test", 7])])
+        body = bytearray(body)
+        body[16:44] = struct.pack("<IIHHIIII", 0, 0, 0, 0, 2, 12, 0, 100)
+
+        def coverage(dbg, width=12):
+            retail = data_layout.Image(pe([(".rdata", 0x1000, body)],
+                                         {1: directory, 6: (dbg, 28), 12: (iat[0], width)}))
+            return data_layout.table_bytes(retail)
+
+        self.assertEqual(coverage(0x1010)[0x40100C], "iat_padding")
+        self.assertNotIn(0x40100C, coverage(0x1010, 16))
+        self.assertNotIn(0x40100C, coverage(0))
+        body[12] = body[0x107] = 1
+        self.assertNotIn(0x40100C, coverage(0x1010))
+        self.assertNotIn(0x401107, coverage(0x1010))
 
     def test_gap_counts_only_a_terminated_table_of_code_addresses(self):
         def gaps(*values):

@@ -151,7 +151,7 @@ def write_object(sections, definitions=None):
 def region_sections(name, flags, va, size, retail, pieces, linker_padding=None):
     """Tile a region with source definitions, native section alignment and retail fill."""
     out, cursor = [], va
-    starts, ends = datasource.section_boundaries(pieces)
+    padding = datasource.input_padding(pieces, retail)
 
     def add(data, length, relocs=(), alignment=1):
         section_flags = flags
@@ -165,17 +165,15 @@ def region_sections(name, flags, va, size, retail, pieces, linker_padding=None):
             raise VerifyError(f"overlapping data pieces at 0x{p['va']:X}")
         alignment = 1
         if gap:
-            fill = retail.fill(cursor, gap)
-            section, align = starts.get(p["va"], ("", 1))
-            if (section.partition("$")[0] == name and ends.get(cursor) == section
-                    and gap == (-cursor) % align and not any(fill)):
+            section, length, align = padding.get(p["va"], ("", 0, 1))
+            if section == name and gap == length:
                 # Both inputs are complete. Give the following section
                 # its original COFF alignment and let LINK supply the intervening bytes.
                 alignment = align
                 if linker_padding is not None:
                     linker_padding.append([name, cursor, gap, "linker", "alignment before " + p["names"][0]])
             else:
-                add(fill, gap)
+                add(retail.fill(cursor, gap), gap)
         add(p["data"], p["size"], p["relocs"], alignment)
         cursor = p["va"] + p["size"]
     if cursor < va + size or not out:
@@ -212,9 +210,12 @@ def data_object(retail, pieces=(), library_imports=False, rsrc=True, debug_direc
     iat, descriptors, terminator, ilt, names = retail.import_layout()
     r_end = r_start + r_vsize
     # LINK starts the plain .rdata contributions on a 16-byte boundary after the IAT; retail's gap is zeros.
-    lead_start = (iat[0] + iat[1] + 15) & ~15
-    if any(retail.fill(iat[0] + iat[1], lead_start - iat[0] - iat[1])):
+    iat_end = iat[0] + iat[1]
+    lead_start = (iat_end + 15) & ~15
+    if any(retail.fill(iat_end, lead_start - iat_end)):
         raise VerifyError("the bytes between the import address table and the next .rdata are not zero")
+    if linker_padding is not None and lead_start > iat_end:
+        linker_padding.append([".rdata", iat_end, lead_start - iat_end, "linker", "alignment after IAT"])
     regions = [
         (".idata$5", iat[0], iat[1]),
         (".rdata", lead_start + debug_directory, descriptors[0] - lead_start - debug_directory),
