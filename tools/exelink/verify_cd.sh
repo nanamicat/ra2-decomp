@@ -43,4 +43,6 @@ uv run --frozen tools/exelink/link_diag.py --strict --retail-link --opt NOREF \
     --placement "$placement" --objdir "${grouped[0]}" --out "$out"
 uv run --frozen tools/exelink/retail_cd.py --native "$out/strict.exe" --compare orig/gamemd.exe
 cmp orig/gamemd.exe "$out/gamemd-cd-1001.exe"
+uv run --frozen tools/exelink/verify_link_relocations.py --objdir "${grouped[0]}" \
+    --link "$out" --placement "$placement"
 echo "Exact CD 1.001 image verified."

@@ -32,6 +32,7 @@ from verify_vtable import (DEFAULT_MANIFEST, DEFAULT_TOTALS, VerifyError,
 DIR32 = 0x0006
 REL32 = 0x0014
 U32 = 0xFFFFFFFF
+IMAGE_SYM_CLASS_EXTERNAL = 2
 IMAGE_SYM_CLASS_STATIC = 3
 IMAGE_SYM_CLASS_LABEL = 6
 LOCAL_LABEL = re.compile(r"\$L[0-9]+")
@@ -131,6 +132,8 @@ def _literal_address(data, section, target, symbols, address, pe, pe_sections, n
 
 
 def _span(data, sections, address, length):
+    if length <= 0 or not 0 <= address <= U32 or address + length > U32 + 1:
+        raise VerifyError("span must be positive and inside the 32-bit VA range")
     found = []
     for _, start, virtual_size, raw_pointer, raw_size in sections:
         if start <= address and address + length <= start + min(virtual_size, raw_size):
@@ -144,8 +147,6 @@ def _span(data, sections, address, length):
 def verify(obj, symbol, address, length, binary, manifest_path=DEFAULT_MANIFEST,
            symbol_map_path=None, totals_path=DEFAULT_TOTALS,
            allow_library_defaults=False, default_bindings_path=DEFAULT_BINDINGS):
-    if length <= 0 or not 0 <= address <= U32 or address + length > U32 + 1:
-        raise VerifyError("span must be positive and inside the 32-bit VA range")
     manifest = json.loads(Path(manifest_path).read_text())
     explicit = json.loads(Path(symbol_map_path).read_text()) if symbol_map_path else None
     source_tus = {row["tu"] for row in manifest
@@ -163,8 +164,23 @@ def verify(obj, symbol, address, length, binary, manifest_path=DEFAULT_MANIFEST,
     if not expected_sha:
         raise VerifyError("pinned SHA-256 missing from progress_totals.json")
     pe, _, pe_sections = load_pe(binary, expected_sha)
+    return verify_span(parse_coff(obj), symbol, address, length, pe, pe_sections, known,
+                       allow_library_defaults=allow_library_defaults)
+
+
+def _fs_access(data, start, retail, relative):
+    """Direct x86 FS load or store with identical opcodes in the object and image."""
+    before = data[start + max(0, relative - 3):start + relative]
+    if before.endswith((b"\x64\xa1", b"\x64\xa3")):
+        return before[-2:] == retail[relative - 2:relative]
+    return (len(before) == 3 and before[:2] in (b"\x64\x89", b"\x64\x8b")
+            and before[2] & 0xC7 == 0x05 and before == retail[relative - 3:relative])
+
+
+def verify_span(parsed, symbol, address, length, pe, pe_sections, known, *, allow_library_defaults=False):
+    """Verify a span using an already parsed object, checked image and TU-scoped bindings."""
     retail = _span(pe, pe_sections, address, length)
-    data, sections, symbols, auxiliary = parse_coff(obj)
+    data, sections, symbols, auxiliary = parsed
     function = defined_symbol(sections, symbols, symbol)
     section = sections[function["section"]]
     start = function["value"]
@@ -190,11 +206,11 @@ def verify(obj, symbol, address, length, binary, manifest_path=DEFAULT_MANIFEST,
         occupied |= field
         target, defaults = resolve_symbol(
             symbols, auxiliary, index, strong_defined=strong,
-            mapped_names=set(known), allow_library_defaults=allow_library_defaults)
+            mapped_names=known.keys(), allow_library_defaults=allow_library_defaults)
         name = target["name"]
         relative = offset - start
         fmt = "<i" if kind == REL32 else "<I"
-        addend = struct.unpack_from(fmt, data, section["raw_ptr"] + offset)[0]
+        addend = struct.unpack_from("<i", data, section["raw_ptr"] + offset)[0]
         observed = struct.unpack_from(fmt, retail, relative)[0]
         if kind == REL32:
             observed += address + relative + 4
@@ -204,6 +220,11 @@ def verify(obj, symbol, address, length, binary, manifest_path=DEFAULT_MANIFEST,
             if len(candidates) != 1:
                 raise VerifyError(f"ambiguous binding for {name}; supply an explicit selection")
             target_address = next(iter(candidates))
+        elif (name == "__except_list" and kind == DIR32 and addend == 0
+              and target["section"] == 0 and target["storage_class"] == IMAGE_SYM_CLASS_EXTERNAL
+              and target["value"] == 0 and _fs_access(data, section["raw_ptr"] + start, retail, relative)):
+            # VC6's thread exception chain is at FS:[0], not a PE virtual address.
+            target_address = 0
         elif (target["section"] == function["section"]
               and start <= target["value"] < end):
             target_address = address + target["value"] - start
@@ -223,7 +244,7 @@ def verify(obj, symbol, address, length, binary, manifest_path=DEFAULT_MANIFEST,
         expected = (target_address + addend) & U32
         if observed != expected:
             raise VerifyError(f"+{relative:#x}: {name} resolves to {expected:#010x}, retail target is {observed:#010x}")
-        results.append({"offset": relative, "kind": "REL32" if kind == REL32 else "DIR32",
+        results.append({"offset": relative, "kind": "REL32" if kind == REL32 else "DIR32", "addend": addend,
                         "symbol": name, "target": observed, "weak_defaults": defaults})
     return sorted(results, key=lambda row: row["offset"])
 

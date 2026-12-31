@@ -64,7 +64,10 @@ class SteamArtworkTests(unittest.TestCase):
                     expected = ["native_placement.py", "link_diag.py", "compare_image.py"]
                     if image:
                         expected.extend(["link_diag.py", "retail_cd.py"])
+                    expected.append("verify_link_relocations.py")
                     self.assertEqual([cmd[0] for cmd in commands], expected)
+                    self.assertEqual(commands[-1][1:], ("--objdir", work / "obj", "--link", work / "steam",
+                                                       "--placement", work / "steam/placement.json"))
                     self.assertNotIn("--artwork-from", commands[1])
                     if image:
                         steam, cd, finish = commands[1], commands[3], commands[4]

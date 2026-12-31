@@ -105,6 +105,7 @@ def verify_links(run, objdir, work, cd_artwork, reference):
         run("retail_cd.py", "--native", cd / "strict.exe", *compare)
         if reference is not None and (cd / "gamemd-cd-1001.exe").read_bytes() != reference:
             raise ValueError("CD 1.001 output differs from the supplied executable")
+    run("verify_link_relocations.py", "--objdir", objdir, "--link", out, "--placement", placement)
 
 
 def main(argv=None):

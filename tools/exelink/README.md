@@ -483,6 +483,29 @@ data, and reads the identified CRT sections directly from the stock archives. It
 unchanged and needs no pinned image. The script then runs VC6 LINK once with
 `/OPT:NOREF`, no `/ORDER` file and the stock VC6 runtime libraries.
 
+Both `verify_cd.sh` and `verify_steam.py` run `verify_link_relocations.py` after
+checking the linked image. It checks DIR32 and REL32 fields in the objects from
+`build.py`, with the same per-span checks as `verify_relocations.py`. The CD
+and Steam runs check 173,770 fields in 19,347 matched functions and 52 more in
+six reconstructed functions. The reconstructed functions keep their separate
+classification. Regenerate older manifests with `prepare.py` before running the audit.
+
+To repeat just this check after the CD build, run
+
+```sh
+uv run --frozen tools/exelink/verify_link_relocations.py \
+    --objdir build/exelink/obj_grouped_* --link build/exelink/cd \
+    --placement build/exelink/native-placement/placement.json
+```
+
+The audit requires a complete native layout. Unique LINK publics and data from
+the owning object in `placement.json` supplement the manifest and symbol bindings.
+Some placements use evidence from the same references, so this check measures
+consistency with the link. To compare against a separate `checkall.py` run on
+the same input, pass `--baseline FILE` with its `RA2_SAVE_REFERENCES` output.
+The audit compares the complete set of sites, including relocation types and
+signed addends. The baseline supplies no bindings.
+
 Tool passes still edit copies of the compiled objects. They reorder COMDAT
 and RTTI sections, rewrite `.bss` offsets, align and split assembly contributions, move the
 fast-math zero table into file-backed data, merge single-routine reconstructions into their
