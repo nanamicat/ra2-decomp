@@ -17,6 +17,9 @@ A strict link also compares every manifest function's linked address with the or
 (report key "layout"). --retail-order orders code inputs by their function runs and
 the import libraries before the runtime. It also interleaves reconstructed assembly
 with its original neighbours when those functions share a grouped C++ section.
+--order-only measures the same module ordering with the indexed project objects
+passed directly to LINK. The project_inputs report counts these paths and shows
+which inputs each restoration pass replaces on a normal --retail-order link.
 --opt replaces the /OPT switches. --keep-manifest retains externally defined manifest
 functions. Complete retail links with the original SDK need no project /INCLUDE
 under NOREF. Under REF/NOICF they omit project functions and program import jumps
@@ -36,7 +39,7 @@ A prepared CRT layout checks the runtime and supplies ordering for other profile
 
 Usage:
   tools/exelink/build.py
-  tools/exelink/link_diag.py --objdir OBJDIR [--strict [--retail-order [--placement FILE]] [--opt ARG]...
+  tools/exelink/link_diag.py --objdir OBJDIR [--strict [--retail-order | --order-only] [--placement FILE] [--opt ARG]...
                              [--keep-manifest] [--retail-debug] [--retail-imports] [--retail-link]]
                              [--out DIR] [--json FILE]
 """
@@ -520,7 +523,7 @@ def manifest_includes(objects, rows, *, references=None):
     return [f'"/INCLUDE:{name}"' for name in sorted(found)]
 
 
-def stage_retail_inputs(objects, objdir, out, placement):
+def stage_retail_inputs(objects, objdir, out, placement, inputs, *, order_only):
     """The objects in retail order, with each verified per-object code and data restoration staged."""
     import native_bss
     import native_comdats
@@ -532,15 +535,23 @@ def stage_retail_inputs(objects, objdir, out, placement):
     rows = project_rows()
     read_retail = Retail(paths.RETAIL).fill if paths.RETAIL.is_file() else None
     objects = retail_object_order(objdir, objects, rows, placement, read_retail)
+    if order_only:
+        return objects
     # Only the last version of a multiply transformed object goes to LINK.
     pending = {}
     objects = place_reconstructed.place(objects, objdir, out, rows, read_retail=read_retail,
                                         placement=placement, pending=pending)
+    inputs.record("reconstructed", objects)
     objects = native_comdats.stage(objects, objdir, out, rows, pending=pending)
+    inputs.record("comdats", objects)
     objects = native_bss.stage(objects, objdir, out, placement, pending=pending)
+    inputs.record("bss", objects)
     objects = native_rtti.stage(objects, out, placement, pending=pending)
+    inputs.record("rtti", objects)
     materialize(objects, pending)
-    return native_fastmath.stage(objects, out, placement, read_retail)
+    objects = native_fastmath.stage(objects, out, placement, read_retail)
+    inputs.record("fastmath", objects)
+    return objects
 
 
 def stage_retail_data(objects, objdir, out, placement):
@@ -587,12 +598,16 @@ def link_runtime(env):
 
 
 def run_link(objdir, out, strict=False, artwork_from=None, retail_order=False, opt=None, keep=False,
-             debug=False, retail_imports=False, crt_layout=None, placement=None):
+             debug=False, retail_imports=False, crt_layout=None, placement=None, *, order_only=False,
+             input_report=None):
+    from object_batch import ProjectInputs
+
     vc6, env = toolenv()
     out.mkdir(parents=True, exist_ok=True)
     objects = object_paths(objdir)
+    inputs = ProjectInputs(objdir, out, objects)
     if retail_order:
-        objects = stage_retail_inputs(objects, objdir, out, placement)
+        objects = stage_retail_inputs(objects, objdir, out, placement, inputs, order_only=order_only)
     rsp = out / "link.rsp"
     image = out / ("strict.exe" if strict else "diag.exe")
     image.unlink(missing_ok=True)
@@ -614,8 +629,9 @@ def run_link(objdir, out, strict=False, artwork_from=None, retail_order=False, o
         import native_resources
         resources = native_resources.build(artwork_from, out, retail_order=retail_order)
         lines.append(f'"{wine_path(resources)}"')
-    if retail_order:
+    if retail_order and not order_only:
         objects = stage_retail_data(objects, objdir, out, placement)
+        inputs.record("assembly", objects)
     options = {flag for flag in flags if flag.startswith("/OPT:")}
     have_tail = retail_order and retail_imports and any(p.name == "vqa_uncomp.obj" for p in objects)
     commons = None
@@ -628,6 +644,7 @@ def run_link(objdir, out, strict=False, artwork_from=None, retail_order=False, o
     runtime = TOOL_LIBS
     natural_tail = have_tail and natural
     staged = []
+    stock_imports = False
     if retail_imports:
         import imports_native
         import native_crt
@@ -680,11 +697,13 @@ def run_link(objdir, out, strict=False, artwork_from=None, retail_order=False, o
                                                        stock_imports=stock_imports, code_refs=code_refs,
                                                        writable_layout=writable, readonly_layout=readonly)
             if code_refs is not None and code_refs.defaults:
-                inputs = [*archives, *sdk, *staged_runtime, paths.LIBDIR / "OLDNAMES.LIB"]
-                code_refs.resolve_defaults([*objects, *staged], set().union(*(archive_symbols(p) for p in inputs)))
+                libraries = [*archives, *sdk, *staged_runtime, paths.LIBDIR / "OLDNAMES.LIB"]
+                exports = set().union(*(archive_symbols(p) for p in libraries))
+                code_refs.resolve_defaults([*objects, *staged], exports)
             if group_tail:
                 objects = native_crt.stage_program_tail(
                     layout, objects, staged, out / "native-crt", project_rows(), paths.RETAIL, plain=plain_tail)
+                inputs.record("crt_tail", objects)
             if commons is not None and root_order not in ("address", "natural"):
                 common_obj = out / "native-crt" / "commons.obj"
                 common_obj.write_bytes(zero_fill(commons))
@@ -724,6 +743,11 @@ def run_link(objdir, out, strict=False, artwork_from=None, retail_order=False, o
     if keep and not (natural_tail and direct_sdk):
         includes = manifest_includes(objects, project_rows(), references=references)
         lines[manifest_position:manifest_position] = includes
+    project = inputs.report(objects, order_only=order_only)
+    if input_report is not None:
+        input_report["project_inputs"] = project
+        if retail_imports:
+            input_report["import_libraries"] = "stock" if stock_imports else "staged"
     lines.extend(f'"{wine_path(path)}"' for path in [*objects, *staged])
     # The original's tail starts with the game's import thunks, then the runtime.
     runtime = [*(f'"{wine_path(path)}"' for path in sdk), *runtime]
@@ -787,6 +811,8 @@ def main(argv=None):
     ap.add_argument("--strict", action="store_true", help="link reachable code and require LINK to succeed")
     ap.add_argument("--retail-order", action="store_true",
                     help="with --strict: link the objects in the original's module order")
+    ap.add_argument("--order-only", action="store_true",
+                    help="with --strict: use retail module order without rewriting project objects")
     ap.add_argument("--keep-manifest", action="store_true",
                     help="with --strict: retain every manifest function an object defines externally")
     ap.add_argument("--opt", action="append", metavar="ARG",
@@ -805,6 +831,10 @@ def main(argv=None):
     ap.add_argument("--out", type=Path, help="output directory (default link_diag or link_strict under build/exelink)")
     ap.add_argument("--json", type=Path, help="write the full report here (default OUT/report.json)")
     args = ap.parse_args(argv)
+    if args.order_only:
+        args.retail_order = True
+        if args.crt_layout:
+            ap.error("--order-only cannot use a CRT layout that can rewrite the program tail")
     if args.retail_link:
         args.retail_order = args.retail_debug = args.retail_imports = True
         args.artwork_from = args.artwork_from or paths.RETAIL
@@ -813,7 +843,7 @@ def main(argv=None):
         ap.error("--artwork-from, --retail-order, --keep-manifest and --retail-* require --strict")
     if args.crt_layout and not (args.retail_order and args.retail_imports):
         ap.error("--crt-layout requires --retail-order and --retail-imports")
-    if args.retail_link and args.crt_layout is None and paths.TAIL_LAYOUT.is_file():
+    if args.retail_link and not args.order_only and args.crt_layout is None and paths.TAIL_LAYOUT.is_file():
         args.crt_layout = paths.TAIL_LAYOUT
     objdir = args.objdir.resolve()
     out = (args.out or paths.WORK / ("link_strict" if args.strict else "link_diag")).resolve()
@@ -824,15 +854,18 @@ def main(argv=None):
         placement = None
         if args.retail_order and args.placement.is_file():
             placement = json.loads(args.placement.read_text())
+        input_report = {}
         log, code, linked, library_names, objects = run_link(
             objdir, out, args.strict, args.artwork_from, args.retail_order, args.opt, args.keep_manifest,
-            args.retail_debug, args.retail_imports, args.crt_layout, placement)
+            args.retail_debug, args.retail_imports, args.crt_layout, placement,
+            order_only=args.order_only, input_report=input_report)
         if args.retail_imports:
             imports = {"links": 1, "slots_match": linked and imports_match(paths.RETAIL, out / "strict.exe")}
     except (OSError, ValueError, VerifyError, subprocess.CalledProcessError) as exc:
         print(f"link_diag: {exc}", file=sys.stderr)
         return 2
     result = report(log, library_names, objdir)
+    result.update(input_report)
     nobj = len(objects)
     result.update({"objects": nobj, "strict": args.strict, "link_exit_code": code, "image_written": linked})
     if imports is not None:
@@ -846,13 +879,15 @@ def main(argv=None):
     path = args.json or out / "report.json"
     path.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
     print(f"{nobj} objects linked; LINK exit {code}; image {'written' if linked else 'NOT written'}")
+    project = result["project_inputs"]
+    print(f"project inputs: {project['direct']}/{project['indexed']} used directly from the object index")
     print(f"unresolved externals: {result['unresolved_total']}")
     for kind in KINDS:
         print(f"  {kind:<9} {result['counts'][kind]:>6}   ({result['with_address'][kind]} name a retail "
               f"address; {result['distinct_addresses'][kind]} distinct)")
     print(f"duplicate definitions: {result['duplicate_definitions']}")
     if imports is not None:
-        print(f"retail import order: {imports['links']} link(s), every IAT slot "
+        print(f"retail import order: {imports['links']} link(s), {result['import_libraries']} libraries, every IAT slot "
               + ("matches the original" if imports["slots_match"] else "does NOT match the original"))
     if "layout" in result:
         lay = result["layout"]

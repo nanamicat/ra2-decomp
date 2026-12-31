@@ -14,6 +14,7 @@ from unittest.mock import patch
 
 import imports_native
 import link_diag
+from object_batch import ProjectInputs
 
 
 LOG = r"""
@@ -111,7 +112,7 @@ class LinkDiagTests(unittest.TestCase):
             self.assertFalse(report["image_written"])
             self.assertEqual(report["unresolved_total"], 10)
 
-    def strict_rsp(self, out, extra=(), retail_match=(True,)):
+    def strict_rsp(self, out, extra=(), retail_match=(True,), objects=()):
         """Run a mocked strict link with `extra` options; returns each link's response lines."""
         rsps = []
 
@@ -121,7 +122,7 @@ class LinkDiagTests(unittest.TestCase):
             proc = unittest.mock.Mock(returncode=0, stdout=b"")
             return proc
 
-        with (patch.object(link_diag, "object_paths", return_value=[]),
+        with (patch.object(link_diag, "object_paths", return_value=list(objects)),
               patch.object(link_diag, "archive_symbols", return_value=set()),
               patch.object(link_diag, "layout_report", return_value=({}, {})),
               patch("native_crt.subsection_order", return_value=([], {"_First@0": (0x1000, ".text$00")}, {})) as order,
@@ -236,11 +237,16 @@ class LinkDiagTests(unittest.TestCase):
                   patch.object(link_diag, "project_rows", return_value=[]),
                   patch.object(link_diag, "manifest_includes", return_value=[]),
                   patch("native_crt_common.common_definitions", return_value=b"commons"),
+                  patch("native_crt.RuntimeReferences") as refs,
                   patch("native_crt.stage_program_tail", return_value=[vqa]),
                   patch("native_crt.retained_symbols", return_value=["_abort"]),
                   patch("native_crt.stage", return_value=(runtime, [])) as crt):
+                refs.return_value.defaults = {"_abort"}
                 args, = self.strict_rsp(out, ["--retail-order", "--retail-imports", "--keep-manifest",
                                               "--crt-layout", str(layout)])
+            refs.return_value.resolve_defaults.assert_called_once()
+            report = json.loads((out / "report.json").read_text())
+            self.assertIn("crt_tail", report["project_inputs"]["passes"])
             self.assertTrue(crt.call_args.kwargs["plain_tail"])
             self.assertEqual(crt.call_args.kwargs["root_order"], "address")
             self.assertIn('"/INCLUDE:_abort"', args)
@@ -292,6 +298,7 @@ class LinkDiagTests(unittest.TestCase):
                 with patch.object(link_diag, "link_runtime", return_value={}) as select:
                     stock, = self.strict_rsp(out, [*flags, "--keep-manifest"])
                 select.assert_called_once()
+                self.assertEqual(json.loads((out / "report.json").read_text())["import_libraries"], "stock")
                 self.assertEqual(stock[-19:-4], [f'"{link_diag.wine_path(out / name)}"' for name in
                                                  [*link_diag.IMPORT_LIBS, "binkw32.lib"]])
                 self.assertFalse(any("slots.obj" in arg or "thunks.lib" in arg for arg in stock))
@@ -379,9 +386,58 @@ class LinkDiagTests(unittest.TestCase):
                 self.assertEqual(link_diag.sdk_libraries(root, True, False), ((dx,), False))
 
     def test_retail_options_need_a_strict_link(self):
-        for flag in ("--retail-debug", "--retail-imports", "--retail-link"):
+        for flag in ("--retail-debug", "--retail-imports", "--retail-link", "--order-only"):
             with self.subTest(flag=flag), patch("sys.stderr"), self.assertRaises(SystemExit):
                 link_diag.main([flag])
+
+    def test_order_only_bypasses_rewrites_and_implicit_crt_layout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            objdir, out = root / "inputs", root / "out"
+            a, b = objdir / "src/a.obj", objdir / "src/b.obj"
+            layout = root / "tail.json"
+            layout.write_text('{"schema": 1}')
+            flags = ["--objdir", str(objdir), "--order-only", "--opt", "NOREF", "--retail-link",
+                     "--placement", str(root / "empty.json")]
+            with (patch.object(link_diag.paths, "WORK", root),
+                  patch.object(link_diag.paths, "TAIL_LAYOUT", layout),
+                  patch.object(link_diag.paths, "RETAIL", root / "absent.exe"),
+                  patch.object(link_diag, "project_rows", return_value=[]),
+                  patch.object(link_diag, "retail_object_order", return_value=[b, a]),
+                  patch.object(link_diag, "stage_retail_data") as assembly,
+                  patch("place_reconstructed.place") as reconstruct,
+                  patch("native_crt.stage") as crt, patch("native_resources.build", return_value=out / "game.obj")):
+                args, = self.strict_rsp(out, flags, objects=[a, b])
+            for stage in (assembly, reconstruct, crt):
+                stage.assert_not_called()
+            self.assertLess(args.index(f'"{link_diag.wine_path(b)}"'), args.index(f'"{link_diag.wine_path(a)}"'))
+            report = json.loads((out / "report.json").read_text())
+            self.assertEqual(report["project_inputs"],
+                             {"indexed": 2, "linked": 2, "direct": 2, "order_only": True, "passes": {}})
+            self.assertEqual(report["import_libraries"], "staged")
+            with self.assertRaises(SystemExit), patch("sys.stderr"):
+                link_diag.main(["--strict", *flags, "--crt-layout", str(layout)])
+
+    def test_order_only_rejects_replaced_missing_or_duplicated_inputs(self):
+        folder = Path("inputs")
+        objects = [folder / "a.obj", folder / "b.obj"]
+        tracker = ProjectInputs(folder, Path("out"), objects)
+        for selected in (objects[:1], [objects[0]] * 2, [objects[0], Path("out/b.obj")]):
+            with self.subTest(objects=selected), self.assertRaisesRegex(ValueError, "preserve every"):
+                tracker.report(selected, order_only=True)
+
+    def test_input_report_tracks_superseded_objects_and_distinguishes_equal_basenames(self):
+        original = [Path("inputs/src/a.obj"), Path("inputs/src/ra2asm/a.obj"), Path("inputs/src/b.obj")]
+        tracker = ProjectInputs(Path("inputs"), Path("out"), original)
+        tracker.record("reconstructed", [Path("out/merged/a.obj"), original[2]])
+        final = [original[2], Path("out/ordered/a.obj")]
+        tracker.record("comdats", final)
+        report = tracker.report(final, order_only=False)
+        self.assertEqual((report["indexed"], report["direct"], report["linked"]), (3, 1, 2))
+        self.assertEqual(report["passes"], {
+            "reconstructed": {"removed": ["obj/src/a.obj", "obj/src/ra2asm/a.obj"], "added": ["out/merged/a.obj"]},
+            "comdats": {"removed": ["out/merged/a.obj"], "added": ["out/ordered/a.obj"]},
+        })
 
     def test_archive_symbols_reads_first_linker_member(self):
         names = [b"_a", b"__imp__b@4"]

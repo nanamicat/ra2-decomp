@@ -88,6 +88,14 @@ uv run tools/exelink/link_diag.py --strict --retail-order --opt NOREF \
   --objdir build/exelink/obj_grouped_<profile> --out build/exelink/layout
 ```
 
+- `--order-only` measures how far the indexed project objects get with module
+  ordering alone. Use it in place of `--retail-order` above, or add it to the
+  native link command below. It skips all project object restoration passes
+  and checks that the list sent to LINK contains each indexed input exactly
+  once. An explicit `--crt-layout` can change the program tail and is
+  incompatible with this measurement. The build's assembly splitting and
+  retirement steps have already run. Resources and import libraries are
+  separate from the project object list.
 - `--retail-order` uses the manifest to order code inputs. It takes the start of
   each source's longest consecutive run of functions, counting C++ and assembly
   separately so that embedded reconstructions do not split a C++ run. This keeps
@@ -473,6 +481,24 @@ fast-math zero table into file-backed data, merge single-routine reconstructions
 C++ object and insert data-only objects between their neighbours. Without
 `tools/setup_link_runtime.sh` the import tables are staged in retail order from the original. The CD comparison also requires the original resources.
 A plain `--strict` link checks symbol resolution separately.
+
+To measure the same object build before those passes, run the following
+after `verify_cd.sh` in the same shell with `RA2_DXGUID_LIB` set.
+
+```sh
+uv run --frozen tools/exelink/link_diag.py --strict --retail-link --order-only --opt NOREF \
+  --objdir build/exelink/obj_grouped_* --placement build/exelink/native-placement/placement.json \
+  --out build/exelink/cd-order-only
+```
+
+Compare `project_inputs` in the two `report.json` files. `indexed` counts the
+project inputs in `objects.json`, `direct` counts paths passed straight through
+and `linked` counts the final project paths. The `passes` entries list paths
+removed and added at each step, relative to the object directory (`obj/`) and
+the output directory (`out/`). A path can occur in successive passes. Some
+intermediates exist only in memory, so counting output files misses them.
+`import_libraries` reports whether the link used the stock import libraries or
+staged import tables. Both paths check the resulting import addresses.
 
 Partial placement maps can still order independently verified BSS blocks.
 When a block cannot be verified, the linker skips it. It no longer tries to
