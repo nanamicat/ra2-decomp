@@ -370,6 +370,32 @@ def locate(placed, rows, symbols):
     return out
 
 
+def library_coverage(placed, locations, rows):
+    """Compare the normal lookup with a map-only lookup of the same archive data."""
+    entries = [(sym, va) for sym, (va, _) in zip(placed, locations)
+               if archive_name(sym["object"]) != "project"]
+    if not entries:
+        return {}
+    # Replay the same fallback rules, including the unique-name fallback across
+    # objects. A name present in the map at several VAs need not be locatable.
+    mapped = locate((sym for sym, _ in entries), rows, {})
+    counts = defaultdict(lambda: dict(symbols=0, map_resolved=0, member_only=0,
+                                      map_disagrees=0, not_found=0, at_original_va=0))
+    for (sym, va), (map_va, _) in zip(entries, mapped):
+        group = counts[archive_name(sym["object"])]
+        group["symbols"] += 1
+        group["at_original_va"] += va == sym["va"]
+        if va is None:
+            group["not_found"] += 1
+        elif map_va is None:
+            group["member_only"] += 1
+        elif map_va != va:
+            group["map_disagrees"] += 1
+        else:
+            group["map_resolved"] += 1
+    return dict(sorted(counts.items()))
+
+
 def locate_aliases(placed, locations, references, rows, symbols, retail, image):
     """Check renamed storage and return the proven definitions of split literals."""
     # A literal COMDAT can have several retail addresses. A name-only
@@ -876,7 +902,8 @@ def report(placement, retail_data, image_data, map_text, objects, linked, thunks
                              contributions=contributions, references=references, bss_bases=bss_bases, storage=storage)
     project = {p.name.lower() for p in objects}
     placed = [{"section": s[0], "va": s[1], "size": s[2], "name": s[3], "kind": s[4], "object": s[5],
-               "project": owner_name(s[5]) in project} for s in placement["symbols"]]
+               "project": archive_name(s[5]) == "project" and owner_name(s[5]) in project}
+              for s in placement["symbols"]]
     ordinary = [s for s in placed if s["kind"] not in SEPARATE]
     scopes = scope_table_aliases(ordinary, retail, image, linked, symbols)
     symbols.update({key: va for key, (_, va) in scopes.items()})
@@ -922,6 +949,7 @@ def report(placement, retail_data, image_data, map_text, objects, linked, thunks
         storage_counts = storage.account(qualified_rows, linked_bss, actual[1] + actual[2], gaps, delta=delta)
     return {"sections": {g: dict(measure(groups[g], *starts[g]), start=list(starts[g])) for g in GROUPS},
             "supplied_by_other_object": moved,
+            "library_data": library_coverage(ordinary, locations, rows),
             "vtable_targets": compare_vtables(groups[".rdata"], retail, image, linked),
             "initialisers": compare_initialisers(retail, image, contributions, linked, names),
             "imports": compare_imports(retail, image),

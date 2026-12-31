@@ -465,6 +465,10 @@ def print_data_layout(data):
         print(f"  spacing breaks: {breaks.get('inside a module', 0)} inside a module, "
               f"{breaks.get('between modules', 0)} between modules; not found: "
               + (", ".join(f"{k} {v}" for k, v in s["not_found_by_archive"].items()) or "none"))
+    for library, counts in data.get("library_data", {}).items():
+        print(f"  {library}: {counts['map_resolved']} from the map, {counts['member_only']} only from members, "
+              f"{counts['map_disagrees']} map conflicts, {counts['not_found']} not found, "
+              f"{counts['at_original_va']}/{counts['symbols']} at their original VA")
     vtables = data.get("vtable_targets")
     if vtables is not None:
         print(f"vtable targets: {vtables['matching']}/{vtables['slots']} match, "

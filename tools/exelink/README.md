@@ -157,6 +157,14 @@ object's section: either a symbol of that section that the map lists, or a reloc
 code that points into the section. The report also reads the COFF sections of linked members
 of `LIBCMT.LIB`, `COMSUPP.LIB` and `LIBCPMT.LIB`. It qualifies member names with their archive
 when locating statics, so two archives can contain an object with the same basename.
+The JSON field `data_layout.library_data` compares each archive's results with a second
+lookup using the map alone. Each symbol counts once, excluding imports and initialisers.
+`map_resolved` counts agreeing addresses, `member_only` counts addresses the map cannot
+resolve, `map_disagrees` counts a member overriding a different map address, and
+`not_found` counts unresolved symbols. `at_original_va` checks absolute addresses
+independently. In the native CD link the map locates 424 of 547 LIBCMT data symbols.
+Reading the linked members locates the other 123 and all 547 have their original VA.
+
 Offsets count from each section's start, and `.bss` offsets
 from its first symbol. The key also compares the `.CRT$XCU` slots by the function each one calls,
 the import directory, IAT and thunks, and the section table.

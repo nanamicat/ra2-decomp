@@ -115,6 +115,22 @@ class LocateTests(unittest.TestCase):
                                  (0x403020, "tzset.obj"), (None, None)])
 
 
+    def test_library_coverage_separates_missing_ambiguous_and_conflicting_map_entries(self):
+        owner = "LIBCMT.LIB(a.obj)"
+        data = [symbol("_same", 0x7000, obj=owner), symbol("_other", 0x7004, obj=owner),
+                symbol("_ambiguous", 0x7008, obj=owner), symbol("_absent", 0x700C, obj=owner),
+                symbol("_same", 0x7100), symbol("_same", 0x7100, obj="OTHER.LIB(a.obj)")]
+        rows = [("a.obj", "_same", 0x7100), ("b.obj", "_other", 0x7004),
+                ("a.obj", "_ambiguous", 0x7008), ("a.obj", "_ambiguous", 0x7208)]
+        symbols = {("libcmt:a.obj", "_same"): 0x7000, ("libcmt:a.obj", "_ambiguous"): 0x7208}
+        locations = data_layout.locate(data, rows, symbols)
+        self.assertEqual(data_layout.library_coverage(data, locations, rows), {
+            "LIBCMT.LIB": dict(symbols=4, map_resolved=1, member_only=1,
+                               map_disagrees=1, not_found=1, at_original_va=2),
+            "OTHER.LIB": dict(symbols=1, map_resolved=1, member_only=0,
+                              map_disagrees=0, not_found=0, at_original_va=1)})
+
+
 class AliasTests(unittest.TestCase):
     def resolve(self, *, second=0x403000, body=b"abcd", prefix=b"\x8b\x15", providers=("x.obj",)):
         def build(data, target, other, opcode):
@@ -222,6 +238,22 @@ class SectionBaseTests(unittest.TestCase):
         parse.assert_called_once_with(b"object")
         self.assertEqual(report["project_data_without_original_address"], {".data": 1})
         self.assertEqual(report["project_data_without_original_address_common"], [(".data _counter", 1)])
+        self.assertEqual(report["library_data"], {})
+
+    def test_report_keeps_archive_data_separate_from_a_project_object_of_the_same_name(self):
+        image = pe([(".text", 0x1000, bytes(256)), (".rdata", 0x2000, bytes(32)),
+                    (".data", 0x3000, bytes(64))])
+        owner = "LIBCMT.LIB(tzset.obj)"
+        placement = {"symbols": [[".data", 0x403020, 4, "_tz", "global", owner],
+                                 [".data", 0x403024, 4, "_absent", "global", owner],
+                                 [".rdata", 0x402008, 4, "__imp__Sleep@4", "import", owner],
+                                 [".data", 0x403028, 4, "_init", "initialiser", owner]]}
+        with patch.object(data_layout, "object_symbols", return_value={}):
+            report = data_layout.report(placement, image, image, MAP, [Path("tzset.obj")], {})
+        self.assertEqual(report["library_data"], {
+            "LIBCMT.LIB": dict(symbols=2, map_resolved=1, member_only=0,
+                               map_disagrees=0, not_found=1, at_original_va=1)})
+        self.assertEqual(report["sections"][".data"]["by_kind"]["global (library)"]["not found"], 1)
 
     def test_duplicate_basenames_cannot_borrow_each_others_anchors(self):
         paths = [Path("one/a.obj"), Path("other/A.obj")]
@@ -341,6 +373,10 @@ class SectionBaseTests(unittest.TestCase):
                 symbol(f"{owner}:.rdata[2]", 0x7020, obj="OTHER.LIB(a.obj)")]
         self.assertEqual(data_layout.locate(data, [], symbols),
                          [(0x403100, "a.obj"), (None, None), (None, None)])
+        counts = data_layout.library_coverage(data, data_layout.locate(data, [], symbols), [])
+        self.assertEqual(counts["LIBCMT.LIB"]["member_only"], 1)
+        self.assertEqual(counts["LIBCMT.LIB"]["not_found"], 1)
+        self.assertEqual(counts["OTHER.LIB"]["not_found"], 1)
 
     def test_archive_crt_slot_requires_one_pointer_in_its_subgroup(self):
         obj = self.obj()
