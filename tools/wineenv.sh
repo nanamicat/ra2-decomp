@@ -18,11 +18,17 @@ export WINEDEBUG=-all
 # CL writes its intermediate files to TEMP and the path's length changes what VC6 emits,
 # so every prefix uses this 30-character TEMP, whatever the user name.
 WINETEMP='C:\windows\temp\ra2-decomp-vc6'
-if [ -f "$WINEPREFIX/system.reg" ] && [ "$(cat "$WINEPREFIX/.ra2-temp" 2>/dev/null)" != "$WINETEMP" ]; then
+# A running wineserver can have finished wineboot without flushing system.reg.
+# Configure that prefix before the first compiler starts, including parallel builds.
+if { [ -f "$WINEPREFIX/system.reg" ] || [ -f "$WINEPREFIX/drive_c/windows/system32/kernel32.dll" ]; } &&
+        [ "$(cat "$WINEPREFIX/.ra2-temp" 2>/dev/null)" != "$WINETEMP" ]; then
     mkdir -p "$WINEPREFIX/drive_c/windows/temp/ra2-decomp-vc6"
-    wine reg add 'HKCU\Environment' /v TEMP /d "$WINETEMP" /f >/dev/null 2>&1 &&
-        wine reg add 'HKCU\Environment' /v TMP /d "$WINETEMP" /f >/dev/null 2>&1 &&
-        printf '%s\n' "$WINETEMP" > "$WINEPREFIX/.ra2-temp"
+    if ! wine reg add 'HKCU\Environment' /v TEMP /d "$WINETEMP" /f >/dev/null ||
+            ! wine reg add 'HKCU\Environment' /v TMP /d "$WINETEMP" /f >/dev/null; then
+        echo "Could not set TEMP and TMP in $WINEPREFIX for VC6." >&2
+        return 1
+    fi
+    printf '%s\n' "$WINETEMP" > "$WINEPREFIX/.ra2-temp"
 fi
 # Workers can start together after a checkout is copied. Rename a complete
 # symlink into place so a second worker never sees a half-updated mapping.

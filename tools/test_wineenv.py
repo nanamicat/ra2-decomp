@@ -51,12 +51,19 @@ test "$(command readlink "$WINEPREFIX/dosdevices/y:")" = "$ROOT"
             self.assertFalse(list(old.iterdir()))
 
     def test_existing_prefix_gets_the_fixed_temp_once(self):
+        self.check_temp("system.reg")
+
+    def test_running_wineserver_before_first_registry_flush(self):
+        self.check_temp("drive_c/windows/system32/kernel32.dll")
+
+    def check_temp(self, prefix_file):
         shell = Path(__file__).with_name("wineenv.sh")
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / "checkout"
             prefix = root / "toolchain/wineprefix"
             (prefix / "dosdevices").mkdir(parents=True)
-            (prefix / "system.reg").touch()
+            (prefix / prefix_file).parent.mkdir(parents=True, exist_ok=True)
+            (prefix / prefix_file).touch()
             bin_dir = Path(temp) / "bin"
             bin_dir.mkdir()
             calls = Path(temp) / "calls"
@@ -71,6 +78,28 @@ test "$(command readlink "$WINEPREFIX/dosdevices/y:")" = "$ROOT"
             self.assertEqual(calls.read_text().splitlines(),
                              [f"reg add HKCU\\Environment /v {name} /d {temp_dir} /f" for name in ("TEMP", "TMP")])
             self.assertTrue((prefix / "drive_c/windows/temp/ra2-decomp-vc6").is_dir())
+            self.assertEqual((prefix / ".ra2-temp").read_text().strip(), temp_dir)
+
+    def test_failed_tmp_update_stops_compilation_without_caching_success(self):
+        shell = Path(__file__).with_name("wineenv.sh")
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            prefix = root / "toolchain/wineprefix"
+            (prefix / "dosdevices").mkdir(parents=True)
+            (prefix / "system.reg").touch()
+            script = """
+set -eu
+ROOT=$1
+wine() { test "$5" != TMP; }
+. "$2"
+echo compiled
+"""
+            result = subprocess.run(["bash", "-c", script, "worker", root, shell],
+                                    text=True, capture_output=True, timeout=15)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Could not set TEMP and TMP", result.stderr)
+            self.assertNotIn("compiled", result.stdout)
+            self.assertFalse((prefix / ".ra2-temp").exists())
 
     def test_missing_prefix_runs_no_wine(self):
         shell = Path(__file__).with_name("wineenv.sh")
