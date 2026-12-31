@@ -359,10 +359,6 @@ DWORD dwRegisterTiberianSun;
 namespace Unsorted { HANDLE AppMutex; }
 #include "stringtable.h"
 namespace CopyProtection { void ShutDown(void); }
-extern MixFileClass * MultiMDMix;
-extern MixFileClass * MultiMix;
-extern MixFileClass * GameMDMix;
-extern MixFileClass * GameMix;
 extern MixFileClass * LanguageMix;
 extern MixFileClass * LanguageMDMix;
 void Mono_Window_Shutdown(void);
@@ -424,8 +420,6 @@ void SchemeLibrary_Destroy(void);
 void Free_Mouse_Shapes(void);
 void Net2Shutdown_Network(void);
 void Free_Vocs(void);
-extern DynamicVectorClass<MixFileClass *> ExpandMix;
-extern DynamicVectorClass<MixFileClass *> ExpandYROMix;
 
 static bool RegisterClasses(void)
 {
@@ -991,6 +985,12 @@ extern MixFileClass * SideMix;
 extern MixFileClass * SideCMDMix;
 extern MixFileClass * SideCMix;
 extern MixFileClass * SideNCMix;
+extern MixFileClass * MultiMDMix;
+extern MixFileClass * MultiMix;
+extern MixFileClass * GameMDMix;
+extern MixFileClass * GameMix;
+extern DynamicVectorClass<MixFileClass *> ExpandMix;
+extern DynamicVectorClass<MixFileClass *> ExpandYROMix;
 #include "bsurface.h"
 extern BSurface * CloakingSurface;
 extern ConvertClass * EightBitDrawer;
@@ -999,12 +999,6 @@ void Speech_Free_All(void);
 void Delete_All_Objects(void);
 void SHPFreeAll(void);
 void SHPUnloadAll(void);
-
-
-void SchemeLibrary_Destroy(void);
-
-void Free_Mouse_Shapes(void);
-void Net2Shutdown_Network(void);
 void Shutdown_Network(void);
 void Audio_File_Shutdown(void);
 void Kill_Mouse_Thread(void);
