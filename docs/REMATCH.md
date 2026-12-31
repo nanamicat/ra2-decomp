@@ -37,12 +37,16 @@ Each consists of a single return instruction. No incoming code or data reference
 was found in the Steam build. The surrounding definitions narrow the search for
 a counterpart. They do not establish a function's purpose.
 
-| Address | Instruction | Preceding function | Following function |
-|---|---|---|---|
-| 0x004A3650 | `ret` | `Texture3DCache::Clear_Triangles` | `Texture3DCache::Flush` |
-| 0x00522A50 | `ret 4` | `InfantryClass::Enter_Occupiable` | `InfantryClass::Handle_Notification` |
-| 0x0053B3F0 | `ret` | `PsyDom::Fire` | `PsyDom::Active` |
-| 0x0069B8B0 | `ret 8` | `SessionClass::Set_Color` | `SessionClass::Assign_Random_Choices` |
+| CD 1.001 | English CD 1.000 | Instruction | Preceding function | Following function |
+|---|---|---|---|---|
+| 0x004A3650 | 0x004A3560 | `ret` | `Texture3DCache::Clear_Triangles` | `Texture3DCache::Flush` |
+| 0x00522A50 | 0x00522780 | `ret 4` | `InfantryClass::Enter_Occupiable` | `InfantryClass::Handle_Notification` |
+| 0x0053B3F0 | 0x0053B120 | `ret` | `PsyDom::Fire` | `PsyDom::Active` |
+| 0x0069B8B0 | 0x0069AF40 | `ret 8` | `SessionClass::Set_Color` | `SessionClass::Assign_Random_Choices` |
+
+Both neighbours match across the two releases after accounting for relocations.
+Each pair gives the same address shift for the return between them. IDA found
+no incoming references to any of the four returns on the 1.000 disc either.
 
 The 56 remaining `DAT_` definitions each occur once in the C++ source and
 headers. IDA found no direct reference to any byte of their declared extents,
@@ -51,6 +55,15 @@ or `.rdata`. All 40 candidate byte sequences in `.text` crossed instruction
 boundaries or included opcode bytes. This leaves indirect and computed uses
 open. [The bindings](../data/names.csv) record what establishes each address,
 including cases where a gap between neighbours is the only evidence of width.
+
+For the 1.000 cross-check, addresses of data referenced by unchanged code
+served as anchors on either side of each candidate. One apparent reference
+near `DAT_00AC1BE0` illustrates why a single image-wide offset is unsafe.
+In 1.000, `0x0060CDD0` reads the guard at `0x00AC0C0C` and `0x0060CDE9`
+updates it. The corresponding 1.001 instructions at `0x0060D540` and
+`0x0060D559` refer to `0x00AC1B9C`, the initialization guard for
+`OwnerDraw::ComboDropWinCtrlProc`'s brush. The guard changed position
+relative to the caption buffer. Neither access names the 192-byte gap.
 
 ## Reconstructed assembly
 
@@ -66,3 +79,24 @@ files and assembly in EA's public C&C releases and the local TibSun reference.
 | 0x007C5F3D | [Red Alert's CPU detector](https://github.com/electronicarts/CnC_Red_Alert/blob/0dc09bb1d6188d1ec79ab4765b22a48b75ffee32/CODE/CPUID.ASM#L76-L175) and TibSun's `detproc.asm` lack the YR combination of preserving EDX and recording `CPUModel`. |
 | 0x007C60C0 | TibSun's `Iso_Blit_Asm1` advances by 48. YR takes the step from an argument. The adjacent `Iso_Blit_Asm2` already matches. |
 | 0x007DF7C0 and 0x007DF8C0 | TibSun's `winasm.asm` writes `VoxelDrawBuffer` a second time. YR omits that store in the regular and reverse normals routines and uses 32-byte alignment. |
+
+### The 90-byte translucent blitter
+
+A VC6 SP3 experiment with the project's release flags varied the loop,
+source and destination pointer increments, color and accumulator types,
+mask and table locals, and the order of the two blend terms. The 26,712
+combinations produced 289 distinct instruction streams in isolated methods
+with the same signature and data layout. Of these, 26 had the right length.
+None used the original EBP frame or decremented the count at `[ebp+10h]`.
+This leaves open the possibility of a different pure C++ formulation.
+
+Compiling the actual `src/convert.cpp` template with a temporary header
+explains the apparent self-copy of the length parameter. Initialize an
+`int` count from the length, an `int` mask from `Mask` and a `T const *`
+from `TranslateTable`, in that order. With the pixel loop from
+`src/ra2asm/convert.asm` in an inline assembly block using those locals,
+VC6 assigns the count to the original parameter slot and emits both
+the load and the store. The compiler supplies the prologue and epilogue.
+All 90 bytes match, with no relocations, and the other 443 emitted functions
+keep their bytes. The experiment reuses the reconstructed loop and supplies
+no independent source for it, so its classification stays `RECONSTRUCTED`.
