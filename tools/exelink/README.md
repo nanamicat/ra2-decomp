@@ -239,6 +239,26 @@ report shows zero retail fill in `.text`, `.rdata` and `.data`. In `.rsrc`,
 93,009 bytes come from project templates, directory records and alignment.
 The player's Steam executable supplies 470,859 bytes of icon and cursor artwork.
 
+#### Checking the CD image with a Steam installation
+
+To check the entire CD 1.001 file in the same checkout, supply a second
+executable for its icons and cursors. Keep the Steam build in `orig/gamemd.exe`.
+
+```sh
+RA2_DXGUID_LIB=/absolute/path/to/LIB/DXGUID.LIB \
+    uv run --frozen tools/exelink/verify_steam.py --cd-artwork /path/to/INSTALL/GAMEMD.EXE
+```
+
+The second input can be the English 1.000 file from the YR1 disc (4,808,976
+bytes, SHA-256 `3c27d0a397939dc3f4be5ada526129923fbcf38bc20f43b4be1107da959c23a5`)
+or the patched CD 1.001 file. Both checks first verify the Steam link. The
+second link reuses its objects and placement file, checks the layout again
+and verifies the CD 1.001 SHA-256 after restoring the release metadata.
+It writes to `build/exelink/steam-cd/`. With a patched disc input the command
+also compares the entire output with that file byte for byte. The unpatched
+executable is used only for artwork. The [standalone CD check](#verify-the-native-cd-link)
+still requires a patched CD as its primary input.
+
 #### CodeView object profile
 
 `build.py --codeview` adds VC6's `/Z7` to C++ objects without defining
@@ -415,6 +435,13 @@ CD 1.001 executable in `orig/gamemd.exe` and the DirectX Foundations 6.1 SDK lib
 described above. Only this CD build works. Steam, EA App and other executables
 fail the input hash check even if renamed to `gamemd.exe`. The script checks both
 input hashes before compiling and leaves existing builds alone.
+
+For a newly created Wine prefix, let `wineboot` finish before starting CL.
+`tools/wineenv.sh` sets both `TEMP` and `TMP` to a 30-character Windows path,
+even when a running wineserver has yet to flush its first `system.reg`.
+The default Windows temp path can change the order of VC6's RTTI records
+and the attributes at offset 4 of some `??_R3` class hierarchy descriptors.
+Rebuild all objects after correcting a prefix with a different temp path.
 
 The SDK is archived as
 [dx61sdkimage.exe](https://archive.org/download/dx61sdkimage/dx61sdkimage.exe)

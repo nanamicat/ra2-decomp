@@ -1,7 +1,11 @@
 # SPDX-License-Identifier: MIT
+import hashlib
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import verify_steam  # noqa: E402
@@ -24,6 +28,56 @@ def measured_link():
             "import_thunks": {"exact": 2, "known": 2},
         },
     }
+
+
+class SteamArtworkTests(unittest.TestCase):
+    def test_unknown_artwork_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            image = Path(temp) / "gamemd.exe"
+            image.write_bytes(b"unknown build")
+            with self.assertRaisesRegex(ValueError, "cd-artwork"):
+                verify_steam.cd_reference(image)
+
+    def test_only_patched_cd_supplies_comparison_bytes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            image = Path(temp) / "gamemd.exe"
+            image.write_bytes(b"CD")
+            digest = hashlib.sha256(b"CD").hexdigest()
+            with patch.object(verify_steam, "CD_1000_SHA256", digest):
+                self.assertIsNone(verify_steam.cd_reference(image))
+            with patch.object(verify_steam.retail_cd, "RETAIL_SHA256", digest):
+                self.assertEqual(verify_steam.cd_reference(image), b"CD")
+
+    def test_steam_checks_still_run_before_the_optional_cd_link(self):
+        with tempfile.TemporaryDirectory() as temp:
+            work = Path(temp)
+            artwork = work / "disc/gamemd.exe"
+            for name in ("steam", "steam-cd"):
+                (work / name).mkdir()
+                (work / name / "report.json").write_text(json.dumps(measured_link()))
+            (work / "steam-cd/gamemd-cd-1001.exe").write_bytes(b"patched")
+            for image, reference in ((None, None), (artwork, None), (artwork, b"patched")):
+                with self.subTest(image=image, reference=reference):
+                    run = Mock()
+                    verify_steam.verify_links(run, work / "obj", work, image, reference)
+                    commands = [call.args for call in run.call_args_list]
+                    expected = ["native_placement.py", "link_diag.py", "compare_image.py"]
+                    if image:
+                        expected.extend(["link_diag.py", "retail_cd.py"])
+                    self.assertEqual([cmd[0] for cmd in commands], expected)
+                    self.assertNotIn("--artwork-from", commands[1])
+                    if image:
+                        steam, cd, finish = commands[1], commands[3], commands[4]
+                        self.assertEqual(steam[:steam.index("--out")], cd[:cd.index("--out")])
+                        self.assertEqual(cd[-2:], ("--artwork-from", artwork))
+                        self.assertEqual(finish[1:3], ("--native", work / "steam-cd/strict.exe"))
+                        self.assertEqual(finish[3:], ("--compare", artwork) if reference else ())
+            with self.assertRaisesRegex(ValueError, "differs"):
+                verify_steam.verify_links(Mock(), work / "obj", work, artwork, b"different")
+            report = dict(measured_link(), unresolved_total=1)
+            (work / "steam-cd/report.json").write_text(json.dumps(report))
+            with self.assertRaisesRegex(ValueError, "unresolved"):
+                verify_steam.verify_links(Mock(), work / "obj", work, artwork, None)
 
 
 class SteamLayoutTests(unittest.TestCase):

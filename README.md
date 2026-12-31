@@ -80,7 +80,7 @@ the objects:
   image is identical to retail 1.001 in every section, and with the CD release's link
   metadata put back (Rich header, timestamp, the stale checksum) the whole file has the
   retail CD's SHA-256.
-- **Native CD link.** In the upstream CD verification, VC6's LINK used the stock runtime
+- **Native CD link.** In a clean CD 1.001 verification, VC6's LINK used the stock runtime
   libraries and no `/ORDER` file. It placed all 19,353 functions and every known data
   symbol at its retail address and reproduced all 4,813,072 bytes of the CD file.
   The CD check compiles one set of objects and runs LINK once. It derives data addresses
@@ -93,7 +93,9 @@ the objects:
   with the same retail text profile. All 19,353 functions and 22,144 known data
   symbols land at their original addresses. The four mapped sections match the
   prepared 1.001 image outside LINK's three validated debug records. The Steam
-  artwork and file layout differ from the CD release.
+  artwork and file layout differ from the CD release. With `--cd-artwork`, icons
+  and cursors from an English 1.000 or 1.001 disc executable let the same objects
+  reproduce the entire CD 1.001 file.
 - **Unpinned link.** A plain VC6 link of all 489 objects, at addresses LINK chooses,
   resolves every symbol with none duplicated. Under Proton Experimental it has played two
   full four-player skirmishes against the AI to the score screen, as the original game does.
