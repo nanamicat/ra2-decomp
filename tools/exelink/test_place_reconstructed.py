@@ -7,9 +7,9 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from coff import CoffObject
-from coffgen import (ALIGN, CLASS_STATIC, ObjectWriter, REL_DIR32, REL_REL32, SCN_LNK_COMDAT,
+from coffgen import (ALIGN, CLASS_STATIC, DT_FUNCTION, ObjectWriter, REL_DIR32, REL_REL32, SCN_LNK_COMDAT,
                      SCN_CNT_INITIALIZED_DATA, SCN_MEM_READ, SCN_MEM_WRITE, read_symbols)
-from place_reconstructed import Object, insert_routine, place, select_assembly
+from place_reconstructed import Object, insert_between_comdats, insert_routine, place
 
 
 def grouped_code(first=b"\xc3", *, comdat=False, lines=False):
@@ -64,34 +64,55 @@ def assembly(*, writable=False, pointer=False):
 
 
 class PlaceReconstructedTests(unittest.TestCase):
-    def test_selects_an_exact_assembler_body_and_retires_its_cpp_debug_records(self):
-        cpp_writer = ObjectWriter()
-        cpp_writer.add_code_comdat(["_asm"], 16, fill=b"\xcc" * 16)
-        cpp_writer.sections.append((".debug$S", SCN_LNK_COMDAT | SCN_CNT_INITIALIZED_DATA | ALIGN[4],
-                                    b"C++ debug", [], True, ()))
-        cpp_writer.sections.append((".rdata", SCN_CNT_INITIALIZED_DATA | SCN_MEM_READ | ALIGN[4],
-                                    b"unrelated", ["_unrelated"], False, ()))
-        cpp = Object(cpp_writer.build())
-        debug_symbol = cpp.section_definition(cpp.coff.sections[1])
-        struct.pack_into("<HB", cpp.records[debug_symbol.index + 1], 12, 1, 5)
-        cpp_raw = cpp.build()
-        asm_writer = ObjectWriter()
-        code = b"\x33\xc0\xc3"
-        asm_writer.add_code_comdat(["_asm"], len(code), fill=code)
-        asm_raw = asm_writer.build()
+    def comdat_fixture(self, *, code=b"\x33\xc0\xc3", fill=b"\x90", defined=False, extra=False):
+        writer = ObjectWriter()
+        writer.add_code_comdat(["_first"], 16, fill=0x90)
+        if extra:
+            writer.add_code_comdat(["_other"], 16)
+        writer.add_code_comdat(["_after"], 16)
+        writer.sections.append((".debug$F", SCN_LNK_COMDAT | SCN_CNT_INITIALIZED_DATA | ALIGN[4],
+                                b"frame", [], True, ()))
+        writer.sections.append((".rdata", SCN_CNT_INITIALIZED_DATA | SCN_MEM_READ | ALIGN[4],
+                                bytes(4), ["_vtable"], False, [(0, "_asm", REL_DIR32)]))
+        if defined:
+            writer.add_code_comdat(["_asm"], 16, fill=0x90)
+        cpp = Object(writer.build())
+        debug = cpp.section_definition(cpp.coff.sections[2 + extra])
+        struct.pack_into("<HB", cpp.records[debug.index + 1], 12, 2 + extra, 5)
+        struct.pack_into("<H", cpp.records[cpp.externals["_asm"].index], 14, DT_FUNCTION)
+        asm = ObjectWriter()
+        asm.add_code_comdat(["_asm"], 16, fill=code.ljust(16, fill))
+        rows = [{"symbol": s, "address": va, "size": n} for s, va, n in (
+            ("_first", 0x1000, 13), ("_asm", 0x1010, len(code)), ("_after", 0x1020, 15))]
+        return cpp.build(), asm.build(), *rows
+
+    def test_inserts_whole_assembly_section_and_retains_both_cpp_bodies_and_frame(self):
+        fixture = self.comdat_fixture()
+        original = Object(fixture[0])
+        expected = b"\x33\xc0\xc3".ljust(16, b"\x90")
 
         def read_retail(address, extent):
-            self.assertEqual((address, extent), (0x1000, 16))
-            return code.ljust(extent, b"\xcc")
+            self.assertEqual((address, extent), (0x1010, 16))
+            return expected
 
-        result = Object(select_assembly(Object(cpp_raw), Object(asm_raw), "_asm", 0x1000, read_retail))
-        self.assertEqual(result.coff.sections[0].data, code.ljust(16, b"\xcc"))
-        self.assertEqual(result.coff.sections[1].data, b"")
-        self.assertEqual(result.coff.sections[2].data, b"unrelated")
-        self.assertEqual(result.externals["_asm"].index, cpp.externals["_asm"].index)
-        self.assertEqual(result.externals["_asm"].section, 1)
-        self.assertIsNone(select_assembly(Object(cpp_raw), Object(asm_raw), "_asm", 0x1000,
-                                          lambda address, extent: bytes(extent)))
+        result = Object(insert_between_comdats(*fixture, read_retail))
+        self.assertEqual(result.data, [original.data[0], expected, *original.data[1:]])
+        self.assertFalse(result.coff.sections[1].flags & SCN_LNK_COMDAT)
+        self.assertEqual(result.externals["_asm"].index, original.externals["_asm"].index)
+        self.assertEqual(result.externals["_asm"].section, 2)
+        self.assertEqual(result.externals["_after"].section, 3)
+        self.assertEqual(result.relocations[-1], original.relocations[-1])
+        debug = result.section_definition(result.coff.sections[3])
+        self.assertEqual(struct.unpack_from("<HB", result.records[debug.index + 1], 12), (3, 5))
+
+    def test_does_not_replace_cpp_definition_or_guess_a_comdat_gap(self):
+        for options in ({"defined": True}, {"extra": True}, {"fill": b"\xcc"}):
+            with self.subTest(options=options):
+                fixture = self.comdat_fixture(**options)
+                body = Object(fixture[1]).data[0]
+                self.assertIsNone(insert_between_comdats(*fixture, lambda *_: body))
+        self.assertIsNone(insert_between_comdats(*self.comdat_fixture(), lambda *_: bytes(16)))
+
 
     def test_code_symbols_and_both_kinds_of_relocations_follow_the_move(self):
         source, donor = grouped_code(), assembly()

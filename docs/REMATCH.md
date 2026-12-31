@@ -100,3 +100,27 @@ the load and the store. The compiler supplies the prologue and epilogue.
 All 90 bytes match, with no relocations, and the other 443 emitted functions
 keep their bytes. The experiment reuses the reconstructed loop and supplies
 no independent source for it, so its classification stays `RECONSTRUCTED`.
+
+The 32-bit MSVC build now declares the virtual method and resolves the
+16-bit pixel implementation from MASM. Previously VC6 emitted the generic
+C++ loop as well, so plain assembly and the C++ object collided at LINK
+with LNK2005. Keeping a single definition also lets the ordered link retain
+the compiler's neighbouring functions and frame records. The six trailing
+NOPs fill the paragraph after the 90-byte method, outside its checked body.
+
+### Shroud and fog clipping
+
+An isolated VC6 SP3 build of `src/cell.cpp` reproduced all 621 bytes and
+21 relocations of `CellClass::Draw_Shroud_Or_Fog_Shape`. The C++ part
+loads the two shape sets, selects one based on fog of war, clips it as in
+`Draw_Fog_Shape`, and handles the path that wraps the alpha buffer.
+The second path declares the clipped height followed by the width and uses
+the unwrapped loop in `src/ra2asm/cell.asm`, referring to the C++ locals
+by name. The all-C++ version tested emitted 627 bytes and 19 relocations.
+
+Both experiments together also passed the full CD 1.001 byte comparison
+under `/OPT:NOREF` and `/OPT:REF /OPT:NOICF` with manifest retention. The
+two corresponding MASM objects were omitted from those links after checking
+the generated bodies, relocation offsets, types, addends and targets. Other
+layout passes still ran. Both loops depend on the existing reconstructions,
+so neither experiment supplies the missing original source.

@@ -60,4 +60,7 @@ skip_pixel:
 
 ?BlitForward@?$BlitTransLucent50@G@@UBEXPAXPBXHH00HH@Z endp
 
+; Match VC6's single-byte NOP fill up to the next paragraph, as in cell.asm.
+		db	((-($ - ?BlitForward@?$BlitTransLucent50@G@@UBEXPAXPBXHH00HH@Z)) AND 15) dup (90h)
+
 		end

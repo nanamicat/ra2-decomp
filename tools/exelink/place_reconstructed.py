@@ -12,6 +12,7 @@ import struct
 from capstone import Cs, CS_ARCH_X86, CS_MODE_32, CS_GRP_CALL, CS_GRP_JUMP
 from capstone.x86_const import X86_OP_IMM
 
+from native_comdats import insert_last
 from native_readonly_literals import order_imported_string
 from object_batch import read_object, stage_object
 from coff import CoffObject
@@ -24,9 +25,6 @@ RELOCATION = struct.Struct("<IIH")
 LINE = struct.Struct("<IH")
 SYMBOL_SIZE = 18
 UNINITIALIZED_DATA = 0x80
-COMDAT_ASSOCIATIVE = 5
-CLASS_FUNCTION = 101
-DEBUG_SECTION = -2
 
 
 class Object:
@@ -70,7 +68,7 @@ class Object:
             raise ValueError(f"missing unique section definition for {section.name} #{section.number}")
         return found[0]
 
-    def add_data_section(self, donor, section):
+    def add_section(self, donor, section):
         self.headers.append(donor.headers[section.number - 1])
         self.data.append(section.data)
         self.relocations.append([])
@@ -200,7 +198,7 @@ def import_relocations(cpp, asm, routine):
                 or target.index == definitions[target.section] or asm.extents[target.index]):
             raise ValueError(f"unsupported reconstruction relocation target {target.name}")
         if target.section not in sections:
-            sections[target.section] = cpp.add_data_section(asm, asm.coff.sections[target.section - 1])
+            sections[target.section] = cpp.add_section(asm, asm.coff.sections[target.section - 1])
         translated[r.symbol] = cpp.add_symbol(target.name, target.value, sections[target.section],
                                               target.type, CLASS_STATIC)
     return translated, set(sections)
@@ -266,69 +264,55 @@ def insert_routine(cpp_raw, asm_raw, previous, routine_name, following):
 
 
 
-def select_assembly(cpp, asm, routine_name, address, read_retail):
-    """Use an exact MASM definition in the conflicting C++ COMDAT's existing slot."""
-    first = cpp.externals.get(routine_name)
-    second = asm.externals.get(routine_name)
-    if not first or not second or min(first.section, second.section) <= 0 or first.value or second.value:
+def insert_between_comdats(cpp_raw, asm_raw, left, entry, right, read_retail):
+    """Place a whole MASM contribution between two adjacent C++ COMDATs.
+
+    The C++ vtable refers to an undefined external. Preserve that symbol index,
+    every existing code section and the compiler's frame records.
+    """
+    cpp = Object(cpp_raw)
+    first, ref, last = (cpp.externals.get(r["symbol"]) for r in (left, entry, right))
+    if (not first or not last or not ref or not 0 < first.section < last.section
+            or first.value or last.value or ref.section or ref.value
+            or ref.type != DT_FUNCTION or cpp.extents[ref.index]):
         return None
-    host = cpp.coff.sections[first.section - 1]
-    donor = asm.coff.sections[second.section - 1]
-    if (first.type != DT_FUNCTION or not host.is_code or not donor.is_code
-            or not host.flags & SCN_LNK_COMDAT or host.relocs or donor.relocs
-            or not donor.data or len(donor.data) > len(host.data)
-            or any(s.section > 0 and s.index != second.index for s in asm.externals.values())
+    between = cpp.coff.sections[first.section - 1:last.section]
+    if (any(s.is_code and s.data for s in between[1:-1])
+            or any(not s.is_code or s.name != ".text" or not s.flags & SCN_LNK_COMDAT
+                   for s in (between[0], between[-1]))
+            or left["address"] + len(between[0].data) != entry["address"]):
+        return None
+
+    asm = Object(asm_raw)
+    proc = asm.externals.get(entry["symbol"])
+    if not proc or proc.section <= 0 or proc.value:
+        return None
+    donor = asm.coff.sections[proc.section - 1]
+    size, slot = entry["size"], right["address"] - entry["address"]
+    alignment = section_alignment(cpp_raw, last.section)
+    if (not donor.is_code or donor.name != ".text" or donor.relocs or asm.lines[proc.section - 1]
+            or any(s.index != proc.index and s.section > 0 for s in asm.externals.values())
             or any(s.number != donor.number and s.data and (not s.name.startswith(".debug$") or s.relocs)
-                   for s in asm.coff.sections)):
+                   for s in asm.coff.sections)
+            or not 0 < size <= slot or len(donor.data) != slot
+            or entry["address"] % section_alignment(asm_raw, proc.section)
+            or right["address"] % alignment or slot - size >= alignment
+            or donor.data[size:] != b"\x90" * (slot - size)
+            or donor.data != read_retail(entry["address"], slot)):
         return None
 
-    definition = cpp.section_definition(host)
-    auxiliary = cpp.records[definition.index + 1]
-    if auxiliary[14] != COMDAT_ANY:
-        return None
-    markers = [s for s in cpp.coff.symbols
-               if s.section == host.number and s.index not in (definition.index, first.index)]
-    if any(s.storage != CLASS_FUNCTION or s.name not in (".bf", ".lf", ".ef") for s in markers):
-        return None
-
-    tail = host.data[len(donor.data):]
-    payload = donor.data + tail
-    if any(byte not in (0x90, 0xcc) for byte in tail) or payload != read_retail(address, len(host.data)):
-        return None
-
-    debug_sections = {}
-    for section in cpp.coff.sections:
-        if not section.flags & SCN_LNK_COMDAT:
-            continue
-        symbol = cpp.section_definition(section)
-        record = cpp.records[symbol.index + 1]
-        if record[14] != COMDAT_ASSOCIATIVE or struct.unpack_from("<H", record, 12)[0] != host.number:
-            continue
-        if (not section.name.startswith(".debug$")
-                or any(s.section == section.number and s.index != symbol.index for s in cpp.coff.symbols)):
+    number = cpp.add_section(asm, donor)
+    # Ordinary builds give MASM sections an /ORDER key. After insertion the
+    # external already exists in the C++ symbol table, before the section
+    # definition. Keep the same plain contribution as --retail-text.
+    if donor.flags & SCN_LNK_COMDAT:
+        auxiliary = cpp.records[-1]
+        if auxiliary[14] != COMDAT_ANY:
             return None
-        debug_sections[section.number] = symbol
-    removed = {s.index for s in markers} | {s.index for s in debug_sections.values()}
-    if any(r.symbol in removed for section in cpp.coff.sections if section.number not in debug_sections
-           for r in section.relocs):
-        return None
-
-    # Keep symbol indices and COMDAT selection, but discard the C++ source and
-    # frame records that describe the body being replaced.
-    cpp.data[host.number - 1] = payload
-    cpp.lines[host.number - 1] = []
-    struct.pack_into("<HI", auxiliary, 6, 0, 0)
-    if cpp.extents[first.index]:
-        struct.pack_into("<III", cpp.records[first.index + 1], 0, 0, len(donor.data), 0)
-    for marker in markers:
-        struct.pack_into("<Ih", cpp.records[marker.index], 8, 0, DEBUG_SECTION)
-    for number, symbol in debug_sections.items():
-        n = number - 1
-        cpp.data[n] = b""
-        cpp.relocations[n] = []
-        cpp.lines[n] = []
-        struct.pack_into("<IHHI", cpp.records[symbol.index + 1], 0, 0, 0, 0, 0)
-    return cpp.build()
+        auxiliary[14] = 0
+        cpp.headers[-1][9] &= ~SCN_LNK_COMDAT
+    struct.pack_into("<h", cpp.records[ref.index], 12, number)
+    return insert_last(cpp.build(), last.section)
 
 
 def place(objects, objdir, out, rows, *, read_retail=None, placement=None, pending=None):
@@ -353,7 +337,7 @@ def place(objects, objdir, out, rows, *, read_retail=None, placement=None, pendi
         assembly = donor.read_bytes()
         merged = None
         if read_retail:
-            merged = select_assembly(Object(data), Object(assembly), entry["symbol"], entry["address"], read_retail)
+            merged = insert_between_comdats(data, assembly, left, entry, right, read_retail)
         if merged is None:
             merged = insert_routine(data, assembly, left["symbol"], entry["symbol"], right["symbol"])
             if (merged is not None and placement and read_retail

@@ -119,8 +119,8 @@ def order_groups(data, obj, entries, text, base, earlier=None):
                     start = end + 1
 
 
-def reorder(data, obj, groups):
-    """Move sections together with their debug COMDATs, keeping symbol indices."""
+def section_records(data, obj):
+    """Index associative section numbers in the auxiliary symbol records."""
     table, = struct.unpack_from("<I", data, 8)
     symbols = read_symbols(data)
     children, associations = defaultdict(list), {}
@@ -131,7 +131,12 @@ def reorder(data, obj, groups):
             parent, = struct.unpack_from("<h", data, record + 30)
             children[parent].append(section)
             associations[index] = parent
+    return symbols, children, associations
 
+
+def reorder(data, obj, groups):
+    """Move sections together with their debug COMDATs, keeping symbol indices."""
+    symbols, children, associations = section_records(data, obj)
     dependents = {child for sections in children.values() for child in sections}
     replacements, companions = {}, set()
     for group in groups:
@@ -149,6 +154,24 @@ def reorder(data, obj, groups):
 
     order = [entry for section in range(1, len(obj.sections) + 1) if section not in companions
              for entry in replacements.get(section, (section,))]
+    return apply_order(data, symbols, associations, order)
+
+
+def insert_last(data, before):
+    """Move a newly appended independent section, retaining all existing associations."""
+    obj = CoffObject(data)
+    symbols, children, associations = section_records(data, obj)
+    last = len(obj.sections)
+    if not 1 <= before < last or last in children or any(last in group for group in children.values()):
+        raise ValueError("expected an independent section and a preceding insertion point")
+    order = list(range(1, last))
+    order.insert(before - 1, last)
+    return apply_order(data, symbols, associations, order)
+
+
+def apply_order(data, symbols, associations, order):
+    """Renumber section headers, definitions and associative parents in one pass."""
+    table, = struct.unpack_from("<I", data, 8)
     indices = {old: new for new, old in enumerate(order, 1)}
     out = bytearray(data)
     for new, old in enumerate(order, 1):
