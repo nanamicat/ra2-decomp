@@ -85,6 +85,40 @@ class NativeFastMathTests(unittest.TestCase):
         for path, name in ((first, "_DAT_00100008"), (last, "_DAT_00100894")):
             self.assertEqual([s.name for s in CoffObject(path.read_bytes()).symbols], [".data", name])
 
+    def test_file_backed_tail_goes_straight_to_link(self):
+        from link_diag import insert_data_objects
+
+        self.write_storage(self.prefix, self.suffix, ".data")
+        self.rows[6][4] = "global"
+        original = self.tail.read_bytes()
+        left = self.storage.with_name("previous.obj")
+        rows = [*self.rows, [".data", self.rows[0][1] - 4, 4, "_prev", "global", left.name]]
+        paths = [left, *reversed(self.paths)]
+        ordered = insert_data_objects(paths, {left, self.paths[-1]}, {"symbols": rows}, self.fill)
+        self.assertEqual(ordered, [left, *self.paths])
+        first, aligned, last, codec = self.stage(ordered[1:])
+        self.assertEqual((first, last, codec), (self.storage, self.tail, self.paths[-1]))
+        self.assertEqual(list(aligned.parent.iterdir()), [aligned])
+        self.assertEqual(section_alignment(aligned.read_bytes(), 1), 4)
+        self.assertEqual(self.tail.read_bytes(), original)
+
+    def test_rejects_conflicting_section_flags_on_file_backed_tail(self):
+        self.write_storage(self.prefix, self.suffix, ".data")
+        self.rows[6][4] = "global"
+        raw = bytearray(self.tail.read_bytes())
+        raw[20 + 36] |= fastmath.SCN_CNT_UNINITIALIZED_DATA
+        self.tail.write_bytes(raw)
+        self.assertEqual(self.stage(self.paths), self.paths)
+        self.assertEqual(list(self.out.iterdir()), [])
+
+    def test_rejects_nonzero_initialized_tail_even_when_the_reader_agrees(self):
+        data = b"\x01" + self.suffix[1:]
+        self.write_storage(self.prefix, data, ".data")
+        self.rows[6][4] = "global"
+        self.ranges[self.rows[6][1]] = data
+        self.assertEqual(self.stage(self.paths), self.paths)
+        self.assertEqual(list(self.out.iterdir()), [])
+
     def test_preserves_compiler_directives_and_tail_symbol_indices(self):
         names = _Names()
         directives = b"-defaultlib:LIBCMT "

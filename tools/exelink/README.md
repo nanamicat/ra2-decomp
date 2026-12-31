@@ -106,8 +106,10 @@ uv run tools/exelink/link_diag.py --strict --retail-order --opt NOREF \
   each section. Pooled strings provide ordering evidence, including the strings
   around the dialog labels. Runs that share an object must fit the same gap and
   agree on relative order. File-backed zeros belong with initialized data for
-  ordering, even when the compiler puts the definition in BSS. The fast-math
-  pass still adjusts alignment and backs the zero array, but no longer moves it.
+  ordering, even when the compiler puts the definition in BSS. VC6 now emits
+  the zero array after `sqrt_tab` directly in `.data`. The fast-math pass checks
+  both adjacent blocks and adjusts the MASM table alignment. Older BSS inputs
+  still need file backing when the placement and object agree on their storage.
 
   When multiple gaps are equivalent, LINK can take the run in the last one
   before an alignment would push it past its address. Even an empty MASM
@@ -476,8 +478,8 @@ unchanged and needs no pinned image. The script then runs VC6 LINK once with
 `/OPT:NOREF`, no `/ORDER` file and the stock VC6 runtime libraries.
 
 Tool passes still edit copies of the compiled objects. They reorder COMDAT
-and RTTI sections, rewrite `.bss` offsets, align and split assembly contributions, move the
-fast-math zero table into file-backed data, merge single-routine reconstructions into their
+and RTTI sections, rewrite `.bss` offsets, align and split assembly contributions,
+merge single-routine reconstructions into their
 C++ object and insert data-only objects between their neighbours. Without
 `tools/setup_link_runtime.sh` the import tables are staged in retail order from the original. The CD comparison also requires the original resources.
 A plain `--strict` link checks symbol resolution separately.

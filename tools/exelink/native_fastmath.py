@@ -16,9 +16,14 @@ CODEC = "olsosdec.obj"
 def mapped_run(placement):
     """Require one contiguous run with the expected owners and no competing slots."""
     slots = {PREFIX: [], TABLES: [], TAIL: [], CODEC: []}
+    tail_bss = False
     for section, va, size, name, kind, owner in placement["symbols"]:
         if owner in slots:
-            if section != ".data" or size <= 0 or kind != ("bss" if owner == TAIL else "global"):
+            if section != ".data" or size <= 0:
+                return None
+            if owner == TAIL and kind == "bss":
+                tail_bss = True
+            elif kind != "global":
                 return None
             slots[owner].append((va, va + size, name))
     for rows in slots.values():
@@ -39,7 +44,7 @@ def mapped_run(placement):
     if ([r[2] for r in slots[TABLES]] != ["_sin_tab", "_asin_tab", "_tan_tab", "_atan_tab", "_sqrt_tab"]
             or [r[2] for r in slots[CODEC]] != ["wCODECIndexTab", "wCODECStepTab"]):
         return None
-    return slots
+    return slots, tail_bss
 
 
 def contribution(path, read_retail, rows, alignment, *, bss=False, codec=False):
@@ -55,10 +60,9 @@ def contribution(path, read_retail, rows, alignment, *, bss=False, codec=False):
     if len(live) != 1:
         return None
     section, = live
-    if bss:
-        if section.name != ".bss" or not section.flags & SCN_CNT_UNINITIALIZED_DATA or any(section.data):
-            return None
-    elif section.name != ".data" or not section.flags & SCN_CNT_INITIALIZED_DATA:
+    storage = section.flags & (SCN_CNT_INITIALIZED_DATA | SCN_CNT_UNINITIALIZED_DATA)
+    expected = (".bss", SCN_CNT_UNINITIALIZED_DATA) if bss else (".data", SCN_CNT_INITIALIZED_DATA)
+    if (section.name, storage) != expected:
         return None
     if (section.flags & SCN_LNK_COMDAT or section.relocs
             or section_alignment(raw, section.number) != alignment
@@ -84,7 +88,7 @@ def file_backed_zeros(raw, section):
 
 
 def stage(objects, out, placement, read_retail):
-    """Keep the compiled prefix and supply the file-backed zeros after the tables."""
+    """Align the MASM tables between the two compiler-supplied data blocks."""
     names = [p.name for p in objects]
     run = [PREFIX, TABLES, TAIL, CODEC]
     if any(names.count(name) != 1 for name in run) or not read_retail or not placement:
@@ -93,11 +97,14 @@ def stage(objects, out, placement, read_retail):
     if names[index:index + len(run)] != run:
         return objects
     before, table, after, codec = objects[index:index + len(run)]
-    slots = mapped_run(placement)
-    if not slots or slots[TABLES][0][0] % 16 != 4:
+    mapped = mapped_run(placement)
+    if not mapped:
         return objects
-    zeros = contribution(after, read_retail, slots[TAIL], 4, bss=True)
-    if (not zeros or not contribution(before, read_retail, slots[PREFIX], 4)
+    slots, tail_bss = mapped
+    if slots[TABLES][0][0] % 16 != 4:
+        return objects
+    zeros = contribution(after, read_retail, slots[TAIL], 4, bss=tail_bss)
+    if (not zeros or any(zeros[1].data) or not contribution(before, read_retail, slots[PREFIX], 4)
             or not contribution(codec, read_retail, slots[CODEC], 4, codec=True)):
         return objects
     verified = contribution(table, read_retail, slots[TABLES], 16)
@@ -110,8 +117,9 @@ def stage(objects, out, placement, read_retail):
     aligned.write_bytes(set_alignment(raw, tables.number, 4))
     result = list(objects)
     result[index + 1] = aligned
-    # VC6 emits the zero array as BSS. The CD stores it in the file before wCODECIndexTab.
-    tail = aligned.parent / after.name
-    tail.write_bytes(file_backed_zeros(*zeros))
-    result[index + 2] = tail
+    # Accept older builds only when both the placement and COFF describe BSS.
+    if tail_bss:
+        tail = aligned.parent / after.name
+        tail.write_bytes(file_backed_zeros(*zeros))
+        result[index + 2] = tail
     return result
