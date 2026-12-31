@@ -810,8 +810,22 @@ template<class T>
 class BlitTransLucent50 : public Blitter {
 	public:
 		BlitTransLucent50(T const * translator, T mask) : TranslateTable(translator), Mask(mask) {assert(TranslateTable != NULL);}
+#if defined(_MSC_VER) && defined(_M_IX86)
 		// YR uses unsigned short here. Its x86 implementation is in src/ra2asm/convert.asm.
 		virtual void BlitForward(void * dest, void const * source, int length, int z_min = 0, void * z_buff = NULL, void * a_buff = NULL, int alpha_level = 1000, int warp_offset = 0) const override;
+#else
+		virtual void BlitForward(void * dest, void const * source, int length, int z_min = 0, void * z_buff = NULL, void * a_buff = NULL, int alpha_level = 1000, int warp_offset = 0) const override
+		{
+			for (int index = 0; index < length; index++) {
+				unsigned char color = *(unsigned char const *)source;
+				source = ((unsigned char *)source) + 1;
+				if (color != 0) {
+					*((T *)dest) = (T)((((*(T *)dest) >> 1) & Mask) + ((TranslateTable[color] >> 1) & Mask));
+				}
+				dest = ((T *)dest) + 1;
+			}
+		}
+#endif
 
 		virtual void BlitBackward(void * dest, void const * source, int length, int z_min = 0, void * z_buff = NULL, void * a_buff = NULL, int alpha_level = 1000) const override {BlitForward(dest, source, length, z_min, z_buff, a_buff, alpha_level);}
 		virtual void Blit_Copy_Tinted(void * dest, void const * source, int length, int z_min, void * z_buff, void * a_buff, int alpha_level, int warp_offset, unsigned short tint) const override {BlitForward(dest, source, length, z_min, z_buff, a_buff, alpha_level);}
@@ -821,21 +835,6 @@ class BlitTransLucent50 : public Blitter {
 		T const * TranslateTable;
 		T Mask;
 };
-
-#if !defined(_MSC_VER) || !defined(_M_IX86)
-template<class T>
-inline void BlitTransLucent50<T>::BlitForward(void * dest, void const * source, int length, int z_min, void * z_buff, void * a_buff, int alpha_level, int warp_offset) const
-{
-	for (int index = 0; index < length; index++) {
-		unsigned char color = *(unsigned char const *)source;
-		source = ((unsigned char *)source) + 1;
-		if (color != 0) {
-			*((T *)dest) = (T)((((*(T *)dest) >> 1) & Mask) + ((TranslateTable[color] >> 1) & Mask));
-		}
-		dest = ((T *)dest) + 1;
-	}
-}
-#endif
 
 template<class T>
 class BlitTransLucent50Alpha : public Blitter {
